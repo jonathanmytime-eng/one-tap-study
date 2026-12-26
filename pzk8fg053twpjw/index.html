@@ -584,7 +584,7 @@
       msg.style.color='#94a3b8'; msg.textContent='Checking…'; btn.disabled=true;
       fetch(link+'?ping=1').then(function(r){ return r.text().then(function(t){
           var j=null; try{ j=JSON.parse(t); }catch(e){}
-          if(!j||j.alive!==true) throw new Error(/<html|<!doctype/i.test(t)?'the server answered with a Google page instead of data (sign-in required?)':'unexpected answer (HTTP '+r.status+')');
+          if(!j||(j.alive!==true&&j.ok!==true)) throw new Error(/<html|<!doctype/i.test(t)?'the server answered with a Google page instead of data (sign-in required?)':'unexpected answer (HTTP '+r.status+')');
           return j; }); }).then(function(j){
         try{ localStorage.setItem(OTS_KEY,link); }catch(e){}
         location.reload();
