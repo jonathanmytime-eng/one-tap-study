@@ -1,0 +1,2073 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Study" />
+<meta name="theme-color" content="#0b1220" />
+<meta name="robots" content="noindex,nofollow,noarchive" />
+<meta name="referrer" content="no-referrer" />
+<link rel="apple-touch-icon" href="icon.png" />
+<link rel="icon" href="icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@800&family=Barlow+Semi+Condensed:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+<title>One-Tap Study</title>
+<style>
+  :root{
+    --bg:#0b1220; --surface:#0f172a; --surface2:#1e293b; --border:#1f2937;
+    --text:#e5e7eb; --muted:#94a3b8;
+    --primary:#22c55e; --danger:#ef4444;
+    --rar-common:#64748b; --rar-uncommon:#8b5cf6; --rar-rare:#60a5fa; --rar-elite:#f59e0b;
+    --tab-h:70px;
+    --safe-b:env(safe-area-inset-bottom,0px);
+    --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',system-ui,sans-serif;min-height:100vh;min-height:100dvh;overflow-x:clip}
+  body{padding-top:var(--safe-t);padding-bottom:calc(var(--tab-h) + var(--safe-b));-webkit-user-select:none;user-select:none}
+  button{font-family:inherit;cursor:pointer}
+
+  .app-header{position:sticky;overflow:visible;top:0;z-index:10;background:rgba(11,18,32,.95);backdrop-filter:blur(12px);padding:12px 12px;display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
+  .brand{font-size:19px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .brand-icon{font-size:22px}
+  .pill{background:var(--surface2);padding:6px 12px;border-radius:999px;font-size:12px;color:var(--muted);font-weight:600}
+
+  .app-main{padding:14px 16px 16px;display:flex;flex-direction:column;gap:14px}
+
+  .card-area{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:280px}
+  .card-inner{width:100%}
+  .header-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+  .session-progress{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:transparent}
+  .session-progress div{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .3s ease}
+  .pill.left{color:var(--text);font-size:13px;font-weight:800;padding:6px 10px;white-space:nowrap;cursor:pointer}
+  .back-pill{color:#fbbf24;font-size:13px;font-weight:800;padding:6px 9px;white-space:nowrap}
+  .no-card .grade-buttons{display:none}
+  .blitz-on .flipbox{cursor:default}
+  .waiting-state{text-align:center;padding:48px 20px;color:var(--muted)}
+  .waiting-state h3{font-size:20px;margin-bottom:8px;color:var(--text)}
+  .waiting-state .clock{font-size:44px;font-weight:900;color:#fbbf24;margin:14px 0 6px;font-variant-numeric:tabular-nums}
+  .card-menu-btn{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:20px;font-weight:800;line-height:1}
+  .card-menu-btn:active{background:#2a3a52}
+  .svgwrap{width:100%;max-width:max(270px,calc((100vh - 345px - var(--safe-t) - var(--safe-b)) * .712));margin:0 auto}
+  @supports (height:100dvh){ .svgwrap{max-width:max(270px,calc((100dvh - 345px - var(--safe-t) - var(--safe-b)) * .712))} }
+  .svgwrap svg{width:100%;height:auto;display:block}
+  .back{margin-top:14px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;font-size:clamp(15px,4vw,18px);color:var(--text);white-space:pre-wrap;display:none;line-height:1.45}
+
+  .media{margin-top:12px;text-align:center}
+  .media img{max-width:100%;border-radius:12px}
+  .audio-link{color:#38bdf8;text-decoration:underline;font-size:14px}
+
+  .action-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .action-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-radius:16px;border:1px solid #475569;color:white;background:linear-gradient(180deg,#334155,#1e293b);box-shadow:0 4px 0 #020617;transition:transform .08s ease,box-shadow .08s ease;min-height:68px}
+  .action-btn .ico{font-size:22px;line-height:1}
+  .action-btn .label{font-size:15px;font-weight:800;margin-top:5px}
+  .action-btn.back-btn{background:linear-gradient(180deg,#8b5cf6,#6d28d9);border-color:#a78bfa;box-shadow:0 4px 0 #4c1d95}
+  .action-btn:disabled{opacity:.35}
+  .action-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+
+  .grade-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .grade-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-radius:16px;border:none;color:white;transition:transform .08s ease,box-shadow .08s ease;min-height:68px}
+  .grade-btn .label{font-size:17px;font-weight:800;letter-spacing:.5px}
+  .grade-btn .hint{font-size:11px;opacity:.85;margin-top:3px;font-weight:600}
+  .grade-btn.again{background:linear-gradient(180deg,#f87171,#dc2626);box-shadow:0 4px 0 #991b1b}
+  .grade-btn.good{background:linear-gradient(180deg,#22d3ee,#0891b2);box-shadow:0 4px 0 #155e75}
+  .grade-btn.easy{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 4px 0 #14532d}
+  .grade-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+
+  .counters{display:flex;gap:4px;align-items:center;flex-shrink:0}
+  .cnt{min-width:30px;height:28px;padding:0 7px;border-radius:14px;color:#fff;font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;transition:opacity .2s ease,transform .15s ease}
+  .cnt.again{background:linear-gradient(180deg,#f87171,#dc2626)}
+  .cnt.good{background:linear-gradient(180deg,#22d3ee,#0891b2)}
+  .cnt.easy{background:linear-gradient(180deg,#4ade80,#16a34a)}
+  .cnt.new{background:linear-gradient(180deg,#9ca3af,#4b5563)}
+  .cnt{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .cnt.zero{opacity:.35}
+  .cnt.active{opacity:1;box-shadow:0 0 0 3px #FAD978}
+  .cnt.bump{transform:scale(1.18)}
+  .flipbox{cursor:pointer}
+  .flipbox .svgwrap{transform-origin:50% 50%}
+  .flipbox.flip .svgwrap{animation:cardflip .32s ease}
+  @keyframes swipeInL{0%{transform:translateX(70%);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes swipeInR{0%{transform:translateX(-70%);opacity:0}100%{transform:none;opacity:1}}
+  .flipbox.in-l{animation:swipeInL .22s ease-out}
+  .flipbox.in-r{animation:swipeInR .22s ease-out}
+  .flipbox.snap{transition:transform .18s ease-out}
+  .cv{position:fixed;inset:0;z-index:70;background:rgba(3,7,18,.84);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(56px + var(--safe-t)) 0 calc(24px + var(--safe-b));touch-action:none}
+  .cv.open{display:flex;animation:cvFade .18s ease}
+  .cv-x{position:absolute;top:calc(12px + var(--safe-t));right:14px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-size:20px;font-weight:700;line-height:1}
+  .cv-card{width:min(82vw,calc((100vh - 170px - var(--safe-t) - var(--safe-b)) * .712));will-change:transform}
+  @supports (height:100dvh){ .cv-card{width:min(82vw,calc((100dvh - 170px - var(--safe-t) - var(--safe-b)) * .712))} }
+  .cv-card .svgwrap{max-width:none}
+  .cv.open .cv-card.pop{animation:cvPop .22s cubic-bezier(.2,.9,.3,1.2)}
+  .cv-card.flip .svgwrap{animation:cardflip .32s ease}
+  .cv-card.in-l{animation:swipeInL .22s ease-out}.cv-card.in-r{animation:swipeInR .22s ease-out}
+  .cv-pos{margin-top:12px;color:#cbd5e1;font-size:13px;font-weight:800;letter-spacing:.5px}
+  .cv-hint{margin-top:3px;color:#64748b;font-size:11px;font-weight:700}
+  .movie-entry{display:block;width:100%;margin-top:14px;background:#111a2e;border:1px dashed #facc15;border-radius:14px;padding:12px;color:#fde68a;font-weight:900;font-size:16px;text-align:left}
+  .movie-entry span{display:block;color:#94a3b8;font-weight:700;font-size:12px;margin-top:2px}
+  /* ===== Movie mode ===== */
+  .mv{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;color:#e5e7eb;font-family:inherit;overflow:hidden;-webkit-user-select:none;user-select:none}
+  .mv.open{display:flex}
+  .mv-scr{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(10px + var(--safe-t)) 0 calc(16px + var(--safe-b))}
+  .mv-scr.on{display:flex}
+  .mv-x{position:absolute;top:calc(10px + var(--safe-t));right:14px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font-size:18px;font-weight:700;z-index:3}
+  .mv-h{font-family:'Barlow',sans-serif;font-weight:800;font-size:26px;letter-spacing:.5px;padding:6px 18px 0}
+  .mv-p{color:#94a3b8;font-size:14px;font-weight:600;line-height:1.45;padding:6px 18px 0}
+  .mv-big{display:block;width:calc(100% - 32px);margin:14px 16px 0;border:none;border-radius:16px;padding:16px 0;font-weight:900;font-size:18px;color:#fff;background:linear-gradient(180deg,#4ade80,#16a34a)}
+  .mv-big.alt{background:#1f2937;color:#cbd5e1;font-size:16px;padding:13px 0}
+  .mv-big:disabled{opacity:.5}
+  .mv-in{display:block;width:calc(100% - 32px);margin:8px 16px 0;background:#0b1220;border:2px solid #2a3758;border-radius:12px;padding:12px;font-size:17px;font-weight:700;color:#fff;font-family:inherit;-webkit-user-select:text;user-select:text}
+  .mv-in:focus{outline:none;border-color:#facc15}
+  .mv-lab{color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:1px;margin:16px 18px 0}
+  .mv-tips{margin:16px 16px 0;background:#111a2e;border:1px solid #1f2a44;border-radius:14px;padding:12px 14px;color:#cbd5e1;font-size:13.5px;line-height:1.55;font-weight:600}
+  /* recording */
+  #mvRec{background:#000}
+  .mv-top{display:flex;justify-content:space-between;align-items:center;padding:6px 18px}
+  .mv-rec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;color:#f87171}
+  .mv-rec i{width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 10px #ef4444;animation:mvBlink 1.6s infinite}
+  .mv-rec.paused{color:#fbbf24}.mv-rec.paused i{background:#f59e0b;box-shadow:none;animation:none}
+  .mv-ttl{font-weight:800;font-size:12px;color:#64748b;letter-spacing:1.5px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mv-timer{text-align:center;font-family:'Barlow',sans-serif;font-weight:800;font-size:44px;color:#334155;margin-top:18px;letter-spacing:1px}
+  .mv-ring{width:min(64vw,250px);height:min(64vw,250px);border-radius:50%;margin:5vh auto 0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid rgba(250,204,21,.35);box-shadow:0 0 0 18px rgba(250,204,21,.06),0 0 0 40px rgba(250,204,21,.03),inset 0 0 40px rgba(250,204,21,.12);pointer-events:none}
+  .mv-ring b{font-family:'Barlow',sans-serif;font-size:54px;color:#facc15;letter-spacing:3px}
+  .mv-ring span{font-size:13px;color:#94a3b8;font-weight:700;margin-top:4px}
+  .mv-ring.hit{animation:mvHit .45s ease}
+  .mv-hint{text-align:center;color:#475569;font-size:14px;font-weight:600;margin:3vh 40px 0;line-height:1.4;pointer-events:none}
+  .mv-toast{position:absolute;left:50%;bottom:calc(196px + var(--safe-b));transform:translateX(-50%);background:#14532d;border:1px solid #22c55e;color:#bbf7d0;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
+  .mv-toast.show{opacity:1}
+  .mv-saved{position:absolute;bottom:calc(110px + var(--safe-b));left:0;right:0;text-align:center;pointer-events:none}
+  .mv-saved .n{font-family:'Barlow',sans-serif;font-weight:800;font-size:30px}
+  .mv-saved .l{font-size:12px;color:#64748b;font-weight:700;letter-spacing:1px}
+  .mv-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 30px 0}
+  .mv-dots i{width:8px;height:8px;border-radius:50%;background:#facc15;opacity:.8}
+  .mv-stop{position:absolute;bottom:calc(36px + var(--safe-b));left:50%;transform:translateX(-50%);background:#1f2937;border:1px solid #374151;color:#e5e7eb;border-radius:999px;padding:12px 26px;font-weight:800;font-size:15px;white-space:nowrap}
+  .mv-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(250,204,21,.28),transparent 60%);opacity:0;pointer-events:none}
+  .mv-flash.go{animation:mvFlash .5s ease}
+  .mv-pause{position:absolute;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:4}
+  .mv-pause.on{display:flex}
+  .mv-pause b{font-size:22px;color:#fbbf24;margin-bottom:8px}.mv-pause p{color:#94a3b8;font-weight:600;line-height:1.45}
+  /* review */
+  #mvRev,#mvWait{background:#0b1220}
+  .mv-hd{display:flex;justify-content:space-between;align-items:center;padding:6px 18px}
+  .mv-hd .mv-h{padding:0}
+  .mv-pg{background:#1e293b;border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px;margin-right:46px}
+  .mv-bar{margin:10px 18px 0;height:5px;background:#1e293b;border-radius:4px}.mv-bar i{display:block;height:100%;width:0;background:#22c55e;border-radius:4px;transition:width .25s}
+  .mv-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px}
+  .mv-mom{margin:14px 16px 0;background:#111a2e;border:1px solid #1f2a44;border-radius:20px;padding:16px}
+  .mv-mt{display:flex;justify-content:space-between;color:#94a3b8;font-size:12px;font-weight:800;letter-spacing:1px}
+  .mv-play{display:flex;align-items:center;gap:12px;margin-top:12px;background:#0b1220;border-radius:14px;padding:10px 12px;border:none;width:100%}
+  .mv-pb{width:38px;height:38px;border-radius:50%;background:#facc15;color:#1b1430;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;flex-shrink:0}
+  .mv-wave{display:flex;align-items:center;gap:3px;flex:1;height:30px}.mv-wave i{flex:1;background:#475569;border-radius:2px;min-height:3px}.mv-wave i.on{background:#facc15}
+  .mv-tr{margin-top:14px;font-size:19px;line-height:1.45;color:#e2e8f0;-webkit-user-select:text;user-select:text}
+  .mv-tr mark{background:rgba(250,204,21,.22);color:#fde68a;border-radius:6px;padding:1px 4px;box-shadow:inset 0 -2px 0 #facc15}
+  .mv-tr.empty{color:#64748b;font-size:15px;font-style:italic}
+  .mv-mom .mv-in{width:100%;margin:6px 0 0}
+  .mv-mom .mv-lab{margin:16px 0 0}
+  .mv-alts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .mv-alts span{border:1px dashed #334155;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;color:#cbd5e1}
+  .mv-btns{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin:14px 16px 0}
+  .mv-btns button{border:none;border-radius:16px;padding:16px 0;font-weight:900;font-size:18px}
+  .mv-skip{background:#1f2937;color:#cbd5e1}.mv-ok{background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff}
+  .mv-sum{text-align:center;color:#64748b;font-size:13px;font-weight:700;margin-top:12px}
+  .mv-prev{background:none;border:none;color:#94a3b8;font-weight:800;font-size:14px;margin:10px auto 0;display:block}
+  .mv-spin{width:46px;height:46px;border-radius:50%;border:4px solid #1e293b;border-top-color:#facc15;animation:mvSpin 1s linear infinite;margin:0 auto}
+  .mv-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}
+  .mv-center b{font-size:20px;margin-top:18px}.mv-center p{color:#94a3b8;font-weight:600;margin-top:6px;line-height:1.45}
+  /* pack */
+  #mvPack{background:radial-gradient(circle at 50% 42%,#3b2a0e 0%,#1a1033 45%,#07070f 80%)}
+  .pk-head{text-align:center;margin-top:4px;position:relative;z-index:2}
+  .pk-head .k{font-size:12px;letter-spacing:2px;color:#fcd34d;font-weight:800}
+  .pk-head .t{font-family:'Barlow',sans-serif;font-weight:800;font-size:26px;letter-spacing:1px;margin-top:2px;padding:0 50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pk-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center}
+  .pk-burst{position:absolute;left:50%;top:50%;width:640px;height:640px;transform:translate(-50%,-50%);border-radius:50%;opacity:0;-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);pointer-events:none}
+  .pk-burst.on{opacity:1;animation:pkSpin 14s linear infinite}
+  .pk-card{position:relative;width:min(72vw,calc((100vh - 330px - var(--safe-t) - var(--safe-b)) * .712));z-index:2}
+  @supports (height:100dvh){ .pk-card{width:min(72vw,calc((100dvh - 330px - var(--safe-t) - var(--safe-b)) * .712))} }
+  .pk-card .svgwrap{max-width:none}
+  .pk-card.pop{animation:pkPop .5s cubic-bezier(.2,.9,.3,1.25)}
+  .pk-new{position:absolute;top:-10px;right:-12px;background:#facc15;color:#1b1430;font-weight:900;font-size:13px;padding:5px 10px;border-radius:999px;transform:rotate(8deg);box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:3}
+  .pk-back{aspect-ratio:930/1306;border-radius:7%;background:linear-gradient(150deg,#f6d77a,#b9771a);padding:3.2%;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+  .pk-back div{height:100%;border-radius:6%;background:repeating-linear-gradient(45deg,#2a1b5c 0 10px,#33226e 10px 20px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fcd34d;font-family:'Barlow',sans-serif;font-weight:800}
+  .pk-back b{font-size:64px;line-height:1}.pk-back span{font-size:16px;letter-spacing:3px;margin-top:10px}
+  .pk-back.shake{animation:pkShake .6s ease infinite}
+  .pk-rar{text-align:center;font-family:'Barlow',sans-serif;font-weight:800;font-size:20px;letter-spacing:2px;min-height:28px;margin-top:6px;position:relative;z-index:2}
+  .pk-stack{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 14px;margin-top:10px;position:relative;z-index:2}
+  .pk-mini{width:34px;height:48px;border-radius:6px;background:linear-gradient(150deg,#f6d77a,#b9771a);padding:2px;transition:transform .2s,opacity .2s}
+  .pk-mini div{height:100%;border-radius:4px;background:repeating-linear-gradient(45deg,#2a1b5c 0 5px,#33226e 5px 10px)}
+  .pk-mini.done{opacity:.35;transform:scale(.88)}.pk-mini.cur{transform:translateY(-6px)}
+  .pk-tap{text-align:center;color:#cbd5e1;font-weight:800;font-size:14px;margin-top:12px;position:relative;z-index:2}
+  .pk-tally{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding:0 10px;position:relative;z-index:2}
+  .pk-tally span{background:rgba(255,255,255,.08);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800}
+  .pk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px;overflow-y:auto;flex:1;align-content:start}
+  .pk-grid .mini{aspect-ratio:930/1306}
+  @keyframes mvBlink{50%{opacity:.35}}
+  @keyframes mvHit{0%{transform:scale(1)}35%{transform:scale(1.08);border-color:#facc15}100%{transform:scale(1)}}
+  @keyframes mvFlash{0%{opacity:1}100%{opacity:0}}
+  @keyframes mvSpin{to{transform:rotate(360deg)}}
+  @keyframes pkSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  @keyframes pkPop{0%{transform:scale(.6) rotateY(90deg);opacity:.2}60%{transform:scale(1.06) rotateY(0)}100%{transform:none;opacity:1}}
+  @keyframes pkShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+  @keyframes cvFade{from{opacity:0}to{opacity:1}}
+  @keyframes cvPop{from{transform:scale(.88);opacity:.3}to{transform:none;opacity:1}}
+  @keyframes cardflip{0%{transform:scaleX(.05);opacity:.6}100%{transform:none;opacity:1}}
+  .reveal-hint{font-size:13px;color:var(--muted)}
+  .btn-primary:disabled{opacity:.6}
+
+  .tab-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(15,23,42,.98);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0;padding-bottom:calc(8px + var(--safe-b));z-index:20}
+  .tab{background:none;border:none;color:var(--muted);padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .tab-icon{font-size:22px;height:28px;display:flex;align-items:center;justify-content:center}
+  .tab-svg{display:block}
+  .tab-label{font-size:11px;font-weight:600}
+  .tab.active{color:var(--primary)}
+
+  .drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(2px);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s ease}
+  .drawer-backdrop.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-radius:24px 24px 0 0;padding:20px;padding-bottom:calc(20px + var(--safe-b));z-index:31;transform:translateY(100%);transition:transform .3s ease;max-height:80vh;overflow-y:auto;border-top:1px solid var(--border)}
+  .drawer.open{transform:translateY(0)}
+  .drawer-handle{width:40px;height:4px;background:var(--muted);border-radius:2px;margin:0 auto 16px;opacity:.4}
+  .drawer h2{font-size:13px;margin-bottom:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+  .drawer-section{margin-bottom:22px}
+  .drawer-btn{width:100%;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:15px;font-weight:600;margin-bottom:8px;text-align:left;display:flex;justify-content:space-between;align-items:center}
+  .drawer-btn:active{background:#2a3a52}
+  .drawer-btn.active{background:var(--primary);color:black;border-color:var(--primary)}
+  .drawer-btn.active .state{background:rgba(0,0,0,.2)}
+  .state{font-size:12px;padding:3px 8px;background:var(--border);border-radius:999px;font-weight:700}
+  .iv-row{display:grid;grid-template-columns:84px 1fr 1.3fr;gap:8px;align-items:center;margin-bottom:8px}
+  .iv-name{font-weight:800;font-size:15px;padding:12px 0;border-radius:10px;text-align:center;color:#fff}
+  .iv-name.again{background:linear-gradient(180deg,#f87171,#dc2626)}
+  .iv-name.good{background:linear-gradient(180deg,#22d3ee,#0891b2)}
+  .iv-name.easy{background:linear-gradient(180deg,#4ade80,#16a34a)}
+  .iv-row input,.iv-row select{width:100%;padding:12px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:16px}
+  .iv-actions{display:flex;gap:8px;margin-top:4px}
+  .iv-actions button{flex:1;padding:13px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border)}
+  .iv-save{background:var(--primary);color:#000;border-color:var(--primary) !important}
+  .iv-reset{background:var(--surface2);color:var(--text)}
+  .iv-msg{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+  .drawer-input,.drawer-select{width:100%;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;margin-bottom:8px}
+
+  .card-menu{position:fixed;top:calc(60px + var(--safe-t));right:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:6px;display:none;flex-direction:column;gap:2px;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.4);min-width:180px}
+  .card-menu.open{display:flex}
+  .card-menu button{background:none;border:none;color:var(--text);padding:10px 14px;text-align:left;border-radius:8px;font-size:14px;white-space:nowrap}
+  .card-menu button:active{background:rgba(255,255,255,.1)}
+  .card-menu button.danger{color:var(--danger)}
+
+  .mcq-wrap{display:none;padding:4px}
+  .mcq-question{font-size:16px;text-align:center;margin-bottom:12px;color:var(--text);padding:0 8px;line-height:1.4}
+  .mcq-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mcq{background:var(--surface2);border:2px solid var(--border);color:var(--text);padding:14px 10px;border-radius:14px;font-size:14px;font-weight:600;min-height:60px}
+  .mcq.correct{background:#14532d;border-color:#22c55e;color:white}
+  .mcq.wrong{background:#5a1a1a;border-color:#ef4444;color:white}
+  .mcq-meter{margin-top:12px}
+  .progress{height:6px;background:var(--surface2);border-radius:999px;overflow:hidden}
+  .progress .bar{height:100%;width:0%;background:var(--primary);transition:width .3s ease}
+
+  .blitz-on .back{display:none !important}
+  .blitz-on .secondary-actions{display:none !important}
+  .hard-blitz-on .card-area{display:none !important}
+  .ultimate-blitz-on .card-area{display:none !important}
+
+  .empty-state{text-align:center;padding:40px 20px;color:var(--muted)}
+  .empty-state h3{font-size:18px;margin-bottom:6px;color:var(--text)}
+
+  .card-area{position:relative}
+  .browse-pos{display:none;position:absolute;left:0;right:0;bottom:-12px;text-align:center;font-size:11px;line-height:12px;font-weight:700;color:var(--muted);letter-spacing:.3px;pointer-events:none}
+  .goal-btn{margin-top:14px;padding:12px 18px;border-radius:14px;border:0;font-size:16px;font-weight:800;color:#fff;background:linear-gradient(180deg,#9ca3af,#4b5563);cursor:pointer}
+  .goal-big{font-size:54px;line-height:1;margin-bottom:8px}
+  .goal-title{font-size:22px;font-weight:900;color:var(--text);margin-bottom:6px}
+  .goal-sub{color:var(--muted);font-size:15px}
+  /* Collection screen */
+  .coll{position:fixed;left:0;right:0;top:0;bottom:0;z-index:15;background:var(--bg,#0b1220);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding-top:var(--safe-t);padding-bottom:calc(96px + var(--safe-b))}
+  .coll.open{display:block}
+  .coll-top{padding:14px 16px 4px;display:flex;justify-content:space-between;align-items:flex-end}
+  .coll-title{font-family:'Barlow',system-ui,sans-serif;font-weight:800;font-size:26px;letter-spacing:.5px;color:var(--text)}
+  .coll-count{color:var(--muted);font-weight:700;font-size:14px;margin-bottom:4px}
+  .coll-tiers{margin:6px 16px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:9px 12px 8px}
+  .coll-bar{display:flex;height:7px;border-radius:5px;overflow:hidden;margin-bottom:6px;background:var(--surface2)}
+  .coll-bar span{display:block;height:100%}
+  .coll-legend{display:flex;justify-content:space-between}
+  .coll-lg{text-align:center;font-size:11px;color:var(--muted);font-weight:700}
+  .coll-lg b{display:block;font-family:'Barlow',system-ui,sans-serif;font-size:15px;color:#fff}
+  .coll-controls{display:flex;gap:8px;margin:10px 16px 8px}
+  .coll-sel{flex:1;position:relative;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font-weight:800;font-size:14px;color:var(--text);display:flex;justify-content:space-between;align-items:center}
+  .coll-sel small{color:var(--muted);font-weight:700;margin-right:6px}
+  .coll-sel select{position:absolute;inset:0;opacity:0;width:100%;font-size:16px}
+  .coll-sel.on{border-color:#fbbf24}
+  .coll-chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px;margin-bottom:6px}
+  .cchip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;color:#cbd5e1;cursor:pointer}
+  .cchip.on{background:#fbbf24;color:#1b1430;border-color:#fbbf24}
+  .cchip.info{color:var(--muted);border-style:dashed;cursor:default}
+  .coll-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:6px 12px}
+  .coll-grid .mini{aspect-ratio:930/1306;border-radius:10px;background:var(--surface);cursor:pointer}
+  .coll-grid .mini[data-done]{background:none}
+  .coll-grid .mini svg{display:block;width:100%;height:auto}
+  .coll-empty{text-align:center;color:var(--muted);padding:40px 20px}
+  .cf-lab{font-size:11px;font-weight:800;color:#64748b;letter-spacing:1px;margin:12px 0 6px}
+  .cf-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .cf-go{margin-top:16px;width:100%;background:#22c55e;color:#04210f;border:0;font-weight:900;font-size:17px;padding:13px;border-radius:14px}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.6);backdrop-filter:blur(4px);z-index:40;padding:16px}
+  .modal.open{display:flex}
+  .dialog{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;max-height:85vh;overflow-y:auto}
+  .dialog h2{margin-bottom:16px;font-size:19px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .field textarea{width:100%;min-height:80px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:15px;font-family:inherit;resize:vertical}
+  .dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:12px 20px;border-radius:10px;font-weight:600}
+  .btn-primary{background:var(--primary);color:black;border:none;padding:12px 20px;border-radius:10px;font-weight:700}
+
+  .reveal-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .reveal-title{font-size:17px;color:var(--muted)}
+  .reveal-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .badge{padding:5px 10px;border-radius:999px;font-size:12px;background:var(--surface2);border:1px solid var(--border);color:var(--text)}
+  .power{font-weight:900;font-size:20px;padding:6px 14px;border-radius:10px;color:black;background:var(--primary)}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="counters" aria-label="Session counters"><span class="cnt again zero" id="sAgain">0</span><span class="cnt good zero" id="sGood">0</span><span class="cnt easy zero" id="sEasy">0</span><span class="cnt new zero" id="sNew">0</span></div>
+  <div class="header-right"><span class="pill back-pill" id="backPill" style="display:none"></span><span class="pill left" id="status">loading…</span><button class="card-menu-btn" id="cardMenuBtn" aria-label="Card actions">⋯</button></div>
+  <div class="session-progress"><div id="sessionBar"></div></div>
+</header>
+
+<main class="app-main">
+  <div class="card-area" id="cardArea">
+    <div class="card-menu" id="cardMenu">
+      <button data-action="editFront">✏️ Edit Front</button>
+      <button data-action="editBack">📝 Edit Back</button>
+      <button data-action="editCats">🏷️ Edit Categories</button>
+      <button data-action="delete" class="danger">🗑️ Delete</button>
+    </div>
+    <div id="card" class="card-inner">Loading…</div>
+    <div class="browse-pos" id="browsePos"></div>
+  </div>
+
+  <div class="mcq-wrap" id="mcqWrap">
+    <div class="mcq-question" id="mcqQ"></div>
+    <div class="mcq-row" id="mcqRow"></div>
+    <div class="mcq-meter"><div class="progress"><div class="bar" id="mcqBar"></div></div></div>
+  </div>
+
+  <div class="action-buttons secondary-actions" id="backButtons" style="display:none;">
+    <button class="action-btn back-btn" id="showBackBtn"><span class="ico">👁️</span><span class="label">Show back</span></button>
+    <button class="action-btn back-btn" id="hideBackBtn" style="display:none;"><span class="ico">🙈</span><span class="label">Hide back</span></button>
+    <button class="action-btn" id="speakBtn"><span class="ico">🔊</span><span class="label">Read</span></button>
+    <button class="action-btn" id="voiceBtn"><span class="ico">🎤</span><span class="label">Answer</span></button>
+  </div>
+
+  <div class="grade-buttons">
+    <button class="grade-btn again" id="againBtn"><span class="label">Again</span><span class="hint" id="hAgain">in 10 min</span></button>
+    <button class="grade-btn good" id="goodBtn"><span class="label">Good</span><span class="hint" id="hGood">in 1 day</span></button>
+    <button class="grade-btn easy" id="easyBtn"><span class="label">Easy</span><span class="hint" id="hEasy">in 1 week</span></button>
+  </div>
+
+</main>
+
+<div class="cv" id="collView" aria-hidden="true">
+  <button class="cv-x" id="cvClose" aria-label="Close">✕</button>
+  <div class="cv-card" id="cvCard"></div>
+  <div class="cv-pos" id="cvPos"></div>
+  <div class="cv-hint">Tap the card to flip · swipe to browse</div>
+</div>
+
+<!-- ===== Movie mode ===== -->
+<div class="mv" id="mv" aria-hidden="true">
+  <div class="mv-scr" id="mvStart" style="background:#0b1220">
+    <button class="mv-x" data-mvclose>✕</button>
+    <div class="mv-h">🎬 MOVIE MODE</div>
+    <div class="mv-p">Watch a film or a show. Each time you hear something good, tap the screen: the last 8 seconds are kept. At the end you choose which ones become cards.</div>
+    <div class="mv-lab">WHAT ARE YOU WATCHING? (OPTIONAL)</div>
+    <input class="mv-in" id="mvPackName" maxlength="60" placeholder="e.g. The Office S2E4">
+    <button class="mv-big" id="mvGo">▶ Start listening</button>
+    <div class="mv-tips">💡 Keep the app open and the phone face up, close to the TV.<br>🔌 Plug it in for a long film: the screen stays on.<br>🔒 Only the 8 seconds before each tap are kept, nothing else.</div>
+    <div id="mvResumeBox"></div>
+  </div>
+
+  <div class="mv-scr" id="mvRec">
+    <div class="mv-top"><div class="mv-rec" id="mvRecLbl"><i></i><span>LISTENING</span></div><div class="mv-ttl" id="mvRecTitle">🎬 MOVIE MODE</div></div>
+    <div class="mv-timer" id="mvTimer">0:00:00</div>
+    <div class="mv-ring" id="mvRing"><b>TAP</b><span>anywhere on the screen</span></div>
+    <div class="mv-hint">Heard something good? Tap.<br>The last 8 seconds are kept.</div>
+    <div class="mv-toast" id="mvToast"></div>
+    <div class="mv-saved"><div class="n" id="mvCount">0</div><div class="l">MOMENTS SAVED</div><div class="mv-dots" id="mvDots"></div></div>
+    <div class="mv-flash" id="mvFlash"></div>
+    <button class="mv-stop" id="mvStop">■ Stop &amp; review</button>
+    <div class="mv-pause" id="mvPause"><b>⏸ Listening paused</b><p>The phone locked or you left the app, so the microphone stopped.<br>Your moments are safe.</p><button class="mv-big" id="mvResume" style="width:240px;margin-top:22px">▶ Tap to resume</button></div>
+  </div>
+
+  <div class="mv-scr" id="mvWait">
+    <div class="mv-center"><div class="mv-spin"></div><b id="mvWaitT">Transcribing your moments…</b><p id="mvWaitP"></p></div>
+  </div>
+
+  <div class="mv-scr" id="mvRev">
+    <button class="mv-x" data-mvclose>✕</button>
+    <div class="mv-hd"><div class="mv-h">REVIEW MOMENTS</div><div class="mv-pg" id="mvRevPg">1 / 1</div></div>
+    <div class="mv-p" id="mvRevSub" style="padding-top:0"></div>
+    <div class="mv-bar"><i id="mvRevBar"></i></div>
+    <div class="mv-body" id="mvRevBody"></div>
+  </div>
+
+  <div class="mv-scr" id="mvPack">
+    <button class="mv-x" data-mvclose>✕</button>
+    <div class="pk-head"><div class="k">🎁 NEW PACK</div><div class="t" id="pkTitle">MOVIE NIGHT</div></div>
+    <div class="pk-stage" id="pkStage"><div class="pk-burst" id="pkBurst"></div><div class="pk-card" id="pkCard"></div></div>
+    <div class="pk-rar" id="pkRar"></div>
+    <div class="pk-stack" id="pkStack"></div>
+    <div class="pk-tap" id="pkTap">Tap to open the pack</div>
+    <div class="pk-tally" id="pkTally"></div>
+  </div>
+
+  <div class="mv-scr" id="mvDone" style="background:#0b1220">
+    <button class="mv-x" data-mvclose>✕</button>
+    <div class="mv-h" id="mvDoneT">🎁 PACK OPENED</div>
+    <div class="mv-p" id="mvDoneP"></div>
+    <div class="pk-grid" id="mvDoneGrid"></div>
+    <button class="mv-big" id="mvDoneColl">🃏 See the pack in Collection</button>
+    <button class="mv-big alt" id="mvDoneOk">Done</button>
+  </div>
+</div>
+
+<nav class="tab-bar">
+  <button class="tab active" data-tab="study"><div class="tab-icon">🏠</div><div class="tab-label">Study</div></button>
+  <button class="tab" data-tab="new"><div class="tab-icon">➕</div><div class="tab-label">Add</div></button>
+  <button class="tab" data-tab="collection"><div class="tab-icon"><svg class="tab-svg" viewBox="0 0 28 28" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="17.5" rx="2.4" transform="rotate(-13 9.25 15.25)"/><rect x="11.5" y="4" width="12.5" height="17.5" rx="2.4" transform="rotate(9 17.75 12.75)" fill="#0f172a"/><path d="M17.6 8.6l1.25 2.55 2.8.4-2.03 1.98.48 2.79-2.5-1.32-2.5 1.32.48-2.79-2.03-1.98 2.8-.4z" fill="currentColor" stroke="none" transform="rotate(9 17.75 12.75)"/></svg></div><div class="tab-label">Collection</div></button>
+  <button class="tab" data-tab="more"><div class="tab-icon">⋯</div><div class="tab-label">More</div></button>
+</nav>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<div class="drawer" id="modesDrawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-section">
+    <h2>Blitz Modes</h2>
+    <button class="drawer-btn" id="blitzBtn">⚡ Blitz <span class="state">Off</span></button>
+    <button class="drawer-btn" id="hardBlitzBtn">🔥 Hard Blitz <span class="state">Off</span></button>
+    <button class="drawer-btn" id="ultimateBlitzBtn">💎 Ultimate Blitz <span class="state">Off</span></button>
+  </div>
+  <div class="drawer-section">
+    <h2>Session</h2>
+    <button class="drawer-btn" id="challengeBtn">🎯 Random Challenge</button>
+  </div>
+</div>
+
+<div class="drawer" id="moreDrawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-section">
+    <h2>Filters</h2>
+    <select class="drawer-select" id="typeFilter"><option value="">All types</option></select>
+    <select class="drawer-select" id="topicFilter"><option value="">All domains</option></select>
+    <input class="drawer-input" id="searchBox" type="search" placeholder="Search front/back…" />
+    <button class="drawer-btn" id="clearFiltersBtn">Clear filters</button>
+  </div>
+  <div class="drawer-section">
+    <h2>Review intervals</h2>
+    <div class="iv-row"><span class="iv-name again">Again</span><input type="number" min="1" inputmode="numeric" id="ivAgainN"><select id="ivAgainU"></select></div>
+    <div class="iv-row"><span class="iv-name good">Good</span><input type="number" min="1" inputmode="numeric" id="ivGoodN"><select id="ivGoodU"></select></div>
+    <div class="iv-row"><span class="iv-name easy">Easy</span><input type="number" min="1" inputmode="numeric" id="ivEasyN"><select id="ivEasyU"></select></div>
+    <div class="iv-actions"><button class="iv-save" id="ivSave">Save</button><button class="iv-reset" id="ivReset">Reset defaults</button></div>
+    <div class="iv-msg" id="ivMsg">Defaults: Again 10 min · Good 1 day · Easy 1 week</div>
+  </div>
+  <div class="drawer-section">
+    <h2>Daily goal</h2>
+    <div class="iv-row"><span class="iv-name">Cards / day</span><input type="number" min="1" inputmode="numeric" id="goalN"></div>
+    <div class="iv-row"><span class="iv-name">New / day</span><input type="number" min="0" inputmode="numeric" id="newN"></div>
+    <div class="iv-actions"><button class="iv-save" id="goalSave">Save</button><button class="iv-reset" id="goalReset">Reset defaults</button></div>
+    <div class="iv-msg" id="goalMsg">Defaults: 30 cards a day · 15 new cards a day</div>
+  </div>
+  <div class="drawer-section">
+    <h2>Deck</h2>
+    <div class="iv-msg" id="deckInfo" style="margin:0 0 10px"></div>
+    <button class="drawer-btn" id="reloadBtn">🔄 Reload due cards</button>
+    <button class="drawer-btn" id="movieBtn2">🎬 Movie mode</button>
+    <button class="drawer-btn" id="serverBtn">🔗 Server link</button>
+    <button class="drawer-btn" id="modesBtn">⚡ Modes (Blitz, Challenge…)</button>
+  </div>
+</div>
+
+<div id="addModal" class="modal">
+  <div class="dialog">
+    <h2>➕ New Card</h2>
+    <div class="field">
+      <label for="frontInput">Front</label>
+      <textarea id="frontInput" placeholder="Type what you heard…"></textarea>
+    </div>
+    <div class="field">
+      <label for="backInput">Back (optional)</label>
+      <textarea id="backInput" placeholder="Leave empty: the AI writes the translation, meaning and an example ✨"></textarea>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn-secondary" id="addCancel">Cancel</button>
+      <button class="btn-primary" id="addSave">Save & Reveal</button>
+    </div>
+    <button class="movie-entry" id="movieBtn">🎬 Movie mode <span>tap while you watch · cards at the end</span></button>
+  </div>
+</div>
+
+<div class="coll" id="coll">
+  <div class="coll-top"><div class="coll-title">COLLECTION</div><div class="coll-count" id="collCount"></div></div>
+  <div class="coll-tiers"><div class="coll-bar" id="collBar"></div><div class="coll-legend" id="collLegend"></div></div>
+  <div class="coll-controls">
+    <label class="coll-sel"><span><small>Sort</small><span id="collSortLabel">POWER ↓</span></span><span>▾</span>
+      <select id="collSort">
+        <option value="pdesc">POWER ↓ (strongest first)</option>
+        <option value="pasc">POWER ↑ (weakest first)</option>
+        <option value="rarity">Rarity</option>
+        <option value="az">A – Z</option>
+        <option value="newest">Newest added</option>
+        <option value="hardest">Hardest (most Again)</option>
+      </select></label>
+    <div class="coll-sel" id="collFilterBtn" style="flex:.75"><span>⚙️ Filters <b id="collFilterN" style="color:#fbbf24"></b></span><span>▾</span></div>
+  </div>
+  <div class="coll-chips" id="collActive"></div>
+  <div class="coll-grid" id="collGrid"></div>
+</div>
+<div class="drawer" id="collFilterDrawer">
+  <div class="drawer-handle"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Filters</h2><span id="cfClear" style="color:#fbbf24;font-weight:800;cursor:pointer">Clear all</span></div>
+  <div id="cfBody"></div>
+  <button class="cf-go" id="cfGo">Show cards</button>
+</div>
+
+<div id="goalModal" class="modal">
+  <div class="dialog" style="text-align:center">
+    <div class="goal-big">🎉</div>
+    <div class="goal-title">Daily goal reached!</div>
+    <div class="goal-sub" id="goalSub">30 cards today. Great job.</div>
+    <div class="dialog-actions" style="justify-content:center;margin-top:18px;gap:10px">
+      <button class="btn-secondary" id="goalStop">Done for today</button>
+      <button class="btn-primary" id="goalGo">Keep going</button>
+    </div>
+  </div>
+</div>
+
+<div id="revealModal" class="modal">
+  <div class="dialog">
+    <div class="reveal-wrap">
+      <div class="reveal-title">🎴 You pulled…</div>
+      <div id="revealCardSvg" style="width:100%;max-width:300px"></div>
+      <div class="reveal-hint">Tap the card to see the back</div>
+    </div>
+    <div class="dialog-actions" style="justify-content:center;margin-top:16px;">
+      <button class="btn-primary" id="revealClose">Nice!</button>
+    </div>
+  </div>
+</div>
+
+<div class="voice-result" id="voiceResult" style="display:none;"></div>
+
+<script>
+  // The server link is never in this file: it is pasted once and kept on this phone only.
+  var OTS_KEY='otsServer';
+  function otsCleanLink(v){
+    v=String(v||'').trim().replace(/\s+/g,'');
+    var m=v.match(/^https:\/\/script\.google\.com\/(?:a\/[^\/]+\/)?macros\/s\/([A-Za-z0-9_-]{20,})\/exec/);
+    return m ? 'https://script.google.com/macros/s/'+m[1]+'/exec' : '';
+  }
+  var base=''; try{ base=otsCleanLink(localStorage.getItem(OTS_KEY)); }catch(e){}
+  function otsSetup(){
+    var d=document.createElement('div');
+    d.id='otsSetup';
+    d.style.cssText='position:fixed;inset:0;z-index:999;background:#0b1220;color:#e5e7eb;display:flex;flex-direction:column;justify-content:center;padding:28px 24px calc(28px + env(safe-area-inset-bottom));font-family:system-ui,-apple-system,sans-serif;';
+    d.innerHTML='<div style="font:800 30px Barlow,system-ui;letter-spacing:.5px;margin-bottom:8px">ONE-TAP STUDY</div>'
+      +'<div style="color:#94a3b8;font-size:16px;line-height:1.45;margin-bottom:22px">Paste your server link once. It stays on this phone only.</div>'
+      +'<textarea id="otsLink" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;box-sizing:border-box;background:#0f172a;color:#e5e7eb;border:1px solid #334155;border-radius:14px;padding:14px;font-size:15px;resize:none"></textarea>'
+      +'<button id="otsSave" style="margin-top:16px;width:100%;padding:16px;border:0;border-radius:14px;background:#22c55e;color:#052e16;font-size:18px;font-weight:800">Connect</button>'
+      +'<div id="otsMsg" style="min-height:22px;margin-top:14px;color:#fca5a5;font-size:15px;line-height:1.4"></div>';
+    document.body.appendChild(d);
+    var ta=d.querySelector('#otsLink'), msg=d.querySelector('#otsMsg'), btn=d.querySelector('#otsSave');
+    btn.onclick=function(){
+      var link=otsCleanLink(ta.value);
+      if(!link){ msg.textContent='This is not a server link. It starts with https://script.google.com/macros/s/ and contains /exec.'; return; }
+      msg.style.color='#94a3b8'; msg.textContent='Checking…'; btn.disabled=true;
+      fetch(link+'?ping=1').then(function(r){ return r.json(); }).then(function(j){
+        if(!j||j.alive!==true) throw new Error('bad answer');
+        try{ localStorage.setItem(OTS_KEY,link); }catch(e){}
+        location.reload();
+      }).catch(function(){
+        btn.disabled=false; msg.style.color='#fca5a5';
+        msg.textContent='Could not reach your server with this link. Check that you copied the whole link.';
+      });
+    };
+  }
+  if(!base){ otsSetup(); throw new Error('One-Tap Study: waiting for the server link'); }
+  function setStatus(t){ try{ document.getElementById('status').textContent=t; }catch(e){} }
+
+  var DUE_LIMIT=5000, ALL_LIMIT=10000;
+
+  var queueAll=[],queue=[],idx=0;
+  var challengeMode=false,isLoading=false;
+  var totalAtStart=0;
+  var blitzMode=false,hardBlitzMode=false,ultimateBlitzMode=false;
+  var mcqCache={};
+
+  var cardEl,backBtnsRow,showBackBtn,hideBackBtn,speakBtn,voiceBtn,voiceResultEl;
+  var typeFilterEl,topicFilterEl,searchEl,mcqWrapEl,mcqQEl,mcqRowEl,mcqBarEl;
+  var listLabel='due';
+  var stats={again:0,good:0,easy:0,new:0}, sessionDone=0;
+  function resetStats(){ stats={again:0,good:0,easy:0,new:0}; sessionDone=0; updateStats(); }
+  function updateStats(bumped){ try{
+    [['sAgain',stats.again,'again'],['sGood',stats.good,'good'],['sEasy',stats.easy,'easy'],['sNew',stats['new'],'new']].forEach(function(x){
+      var el=document.getElementById(x[0]); el.textContent=x[1]; el.classList.toggle('zero',!x[1]);
+      if(bumped===x[2]){ el.classList.add('bump'); setTimeout(function(){ el.classList.remove('bump'); },160); }
+    });
+  }catch(e){} }
+  /* Cards graded Again/Good come back in the same session, ahead of the rest */
+  var DEFAULT_INTERVALS={again:10, good:1440, easy:10080};   // minutes
+  var INTERVALS={again:10, good:1440, easy:10080};
+  var IN_SESSION_MAX_MIN=240;   // cards due back within 4h return during the session
+  var UNITS=[['weeks',10080],['days',1440],['hours',60],['min',1]];
+  function splitMinutes(m){ for(var i=0;i<UNITS.length;i++){ if(m>=UNITS[i][1]&&m%UNITS[i][1]===0) return {n:m/UNITS[i][1],u:UNITS[i][1]}; } return {n:m,u:1}; }
+  function fmtInterval(m){
+    if(m<60) return 'in '+Math.round(m)+' min';
+    if(m<1440&&m%60===0) return 'in '+(m/60)+' h';
+    if(m<1440) return 'in '+Math.round(m)+' min';
+    if(m%10080===0) return 'in '+(m/10080)+(m===10080?' week':' weeks');
+    var d=Math.round(m/1440); return 'in '+d+(d===1?' day':' days');
+  }
+  function applyIntervalsUi(){
+    document.getElementById('hAgain').textContent=fmtInterval(INTERVALS.again);
+    document.getElementById('hGood').textContent=fmtInterval(INTERVALS.good);
+    document.getElementById('hEasy').textContent=fmtInterval(INTERVALS.easy);
+    [['again','ivAgain'],['good','ivGood'],['easy','ivEasy']].forEach(function(x){
+      var s=splitMinutes(INTERVALS[x[0]]);
+      document.getElementById(x[1]+'N').value=s.n;
+      document.getElementById(x[1]+'U').value=String(s.u);
+    });
+  }
+  function loadIntervals(){
+    fetchWithTimeout(base+'?settings=1',15000).then(function(r){ return r.json(); }).then(function(j){
+      if(j&&j.ok&&j.intervals){ INTERVALS=j.intervals; applyIntervalsUi(); }
+      if(j&&j.tiers&&isFinite(j.tiers.common)){ TIERS=j.tiers; if(queue[idx]) show(); }
+      if(j&&j.goals){ GOALS=j.goals; applyGoalsUi(); updateProgress(); }
+    }).catch(function(){});
+  }
+  function saveIntervals(useDefaults){
+    var next={};
+    if(useDefaults){ next=JSON.parse(JSON.stringify(DEFAULT_INTERVALS)); }
+    else {
+      var bad=false;
+      [['again','ivAgain'],['good','ivGood'],['easy','ivEasy']].forEach(function(x){
+        var n=Number(document.getElementById(x[1]+'N').value), u=Number(document.getElementById(x[1]+'U').value);
+        if(!(n>0)) bad=true; next[x[0]]=Math.round(n*u);
+      });
+      if(bad){ document.getElementById('ivMsg').textContent='Please enter a number above 0 for each.'; return; }
+    }
+    var msg=document.getElementById('ivMsg'); msg.textContent='Saving…';
+    var body='action=save_settings&again='+next.again+'&good='+next.good+'&easy='+next.easy;
+    postWithTimeout(base,body,15000).then(function(r){ return r.json(); }).then(function(j){
+      if(j&&j.ok&&j.intervals){ INTERVALS=j.intervals; applyIntervalsUi(); msg.textContent='Saved ✓ New grades use these intervals.'; }
+      else msg.textContent='Could not save. Please try again.';
+    }).catch(function(){ msg.textContent='Network error. Please try again.'; });
+  }
+  /* Daily goal: 30 cards a day (reviews first, then max 15 new). After 30 you can keep going; extra new cards only on request (+10). */
+  var GOALS={dailyGoal:30,newPerDay:15}, DEFAULT_GOALS={dailyGoal:30,newPerDay:15};
+  var DAILY={done:0,newDone:0}, newPool=[], goalCelebrated=false, doneForToday=false, dueNowCount=0;
+  function applyGoalsUi(){ var a=document.getElementById('goalN'), b=document.getElementById('newN'); if(a) a.value=GOALS.dailyGoal; if(b) b.value=GOALS.newPerDay; }
+  function saveGoals(useDefaults){
+    var g=useDefaults?DEFAULT_GOALS.dailyGoal:Number(document.getElementById('goalN').value);
+    var n=useDefaults?DEFAULT_GOALS.newPerDay:Number(document.getElementById('newN').value);
+    var msg=document.getElementById('goalMsg');
+    if(!(g>=1)||!(n>=0)){ msg.textContent='Cards / day must be 1 or more, new / day 0 or more.'; return; }
+    msg.textContent='Saving…';
+    postWithTimeout(base,'action=save_goals&dailyGoal='+Math.round(g)+'&newPerDay='+Math.round(n),15000).then(function(r){ return r.json(); }).then(function(j){
+      if(j&&j.ok&&j.goals){ GOALS=j.goals; applyGoalsUi(); msg.textContent='Saved ✓ Applies from the next reload.'; goalCelebrated=DAILY.done>=GOALS.dailyGoal; updateProgress(); }
+      else msg.textContent='Could not save. Please try again.';
+    }).catch(function(){ msg.textContent='Network error. Please try again.'; });
+  }
+  function updateDeckInfo(){
+    var el=document.getElementById('deckInfo'); if(!el) return;
+    var tot=(stats.again||0)+(stats.good||0)+(stats.easy||0)+(stats['new']||0);
+    el.textContent='Due now: '+dueNowCount+' · New in deck: '+(stats['new']||0)+' · Total: '+tot;
+  }
+  function addNewCards(n){
+    var items=newPool.splice(0,n); if(!items.length) return;
+    doneForToday=false;
+    Array.prototype.push.apply(queueAll,items);
+    applyFilters();
+  }
+  function emptyExtraHtml(){
+    if(listLabel!=='due') return '';
+    return newPool.length?'<button class="goal-btn" id="moreNewBtn">+'+Math.min(10,newPool.length)+' new cards</button><p style="margin-top:8px;font-size:13px">'+newPool.length+' new cards left in your deck</p>':'';
+  }
+  function celebrateGoal(){
+    var s=document.getElementById('goalSub'); if(s) s.textContent=GOALS.dailyGoal+' cards today. Great job.';
+    document.getElementById('goalModal').classList.add('open');
+  }
+
+  /* ===== Collection: all cards as real mini cards, sort + filter (rarity, type, domain, learning colour) ===== */
+  var COLL={data:null, list:[], sort:'pdesc', f:{tier:{},type:{},dom:{},learn:{},pack:{}}, observer:null, loading:false};
+  var TIER_ORDER=['basic','common','uncommon','rare','legendary'];
+  var TIER_UI={basic:['⚪','Basic','#9ca3af'],common:['🟢','Common','#22c55e'],uncommon:['🔵','Uncommon','#3b82f6'],rare:['🟣','Rare','#a855f7'],legendary:['👑','Legendary','#f5c542']};
+  var LEARN_UI={again:['🔴','Again'],good:['🔵','Good'],easy:['🟢','Easy'],'new':['⚪','New']};
+  function collTier(it){ return tierFor(cardPower(it)); }
+  function collOpen(){
+    var el=document.getElementById('coll'); el.classList.add('open');
+    if(COLL.data){ collRender(); return; }
+    if(COLL.loading) return;
+    COLL.loading=true; document.getElementById('collGrid').innerHTML='<div class="coll-empty" style="grid-column:1/-1">Loading your cards…</div>';
+    fetchWithTimeout(base+'?all=1&limit='+ALL_LIMIT,25000).then(function(r){ return r.json(); }).then(function(j){
+      if(!j||!j.ok) throw new Error('API error');
+      COLL.data=(j.all||[]).map(function(it,i){ it._ord=i; return it; });   // server sends newest first
+      collRender();
+    }).catch(function(e){ document.getElementById('collGrid').innerHTML='<div class="coll-empty" style="grid-column:1/-1">Could not load ('+(e&&e.message?e.message:e)+'). Tap Collection again.</div>'; })
+      .finally(function(){ COLL.loading=false; });
+  }
+  function collClose(){ document.getElementById('coll').classList.remove('open'); if(cvIsOpen()) cvClose(); }
+
+  function collIsOpen(){ return document.getElementById('coll').classList.contains('open'); }
+  function collNFilters(){ var n=0; ['tier','type','dom','learn'].forEach(function(k){ n+=Object.keys(COLL.f[k]).length; }); return n; }
+  function collPass(it){
+    var f=COLL.f;
+    if(Object.keys(f.tier).length&&!f.tier[collTier(it)]) return false;
+    if(Object.keys(f.type).length&&!f.type[cardType(it)]) return false;
+    if(Object.keys(f.dom).length&&!f.dom[cardDomain(it)]) return false;
+    if(Object.keys(f.learn).length&&!f.learn[colourOf(it)]) return false;
+    if(f.pack&&Object.keys(f.pack).length&&!f.pack[String(it.pack||'')]) return false;
+    return true;
+  }
+  function collSorted(arr){
+    var P=function(it){ var p=cardPower(it); return p==null?-1:p; };
+    var s=COLL.sort, a=arr.slice();
+    if(s==='pdesc') a.sort(function(x,y){ return P(y)-P(x); });
+    else if(s==='pasc') a.sort(function(x,y){ return P(x)-P(y); });
+    else if(s==='rarity') a.sort(function(x,y){ return (TIER_ORDER.indexOf(collTier(y))-TIER_ORDER.indexOf(collTier(x)))||(P(y)-P(x)); });
+    else if(s==='az') a.sort(function(x,y){ return String(x.front||'').localeCompare(String(y.front||''),undefined,{sensitivity:'base'}); });
+    else if(s==='newest') a.sort(function(x,y){ return x._ord-y._ord; });
+    else if(s==='hardest') a.sort(function(x,y){ return ((y.hist&&y.hist.a)||0)-((x.hist&&x.hist.a)||0)||(P(y)-P(x)); });
+    return a;
+  }
+  function collRender(){
+    var all=COLL.data||[];
+    // tier summary
+    var cnt={}; TIER_ORDER.forEach(function(t){ cnt[t]=0; }); all.forEach(function(it){ cnt[collTier(it)]++; });
+    var tot=all.length||1;
+    document.getElementById('collCount').textContent=all.length+' cards';
+    document.getElementById('collBar').innerHTML=TIER_ORDER.map(function(t){ return '<span style="width:'+(cnt[t]/tot*100)+'%;background:'+TIER_UI[t][2]+'"></span>'; }).join('');
+    document.getElementById('collLegend').innerHTML=TIER_ORDER.map(function(t){ return '<div class="coll-lg"><b style="color:'+(t==='basic'?'#fff':TIER_UI[t][2])+'">'+cnt[t]+'</b>'+(t==='uncommon'?'Uncom.':t==='legendary'?'Legend.':TIER_UI[t][1])+'</div>'; }).join('');
+    // sort label + filters
+    var so=document.getElementById('collSort'); so.value=COLL.sort; document.getElementById('collSortLabel').textContent=so.options[so.selectedIndex].text.split(' (')[0];
+    var nf=collNFilters(); document.getElementById('collFilterN').textContent=nf?nf:''; document.getElementById('collFilterBtn').classList.toggle('on',!!nf);
+    COLL.list=collSorted(all.filter(collPass));
+    var chips=[];
+    TIER_ORDER.forEach(function(t){ if(COLL.f.tier[t]) chips.push(['tier',t,TIER_UI[t][0]+' '+TIER_UI[t][1]]); });
+    TYPE_CATS.forEach(function(t){ if(COLL.f.type[t]) chips.push(['type',t,t.charAt(0)+t.slice(1).toLowerCase()]); });
+    DOMAINS.forEach(function(d){ if(COLL.f.dom[d[0]]) chips.push(['dom',d[0],d[1]+' '+d[0]]); });
+    ['again','good','easy','new'].forEach(function(k){ if(COLL.f.learn[k]) chips.push(['learn',k,LEARN_UI[k][0]+' '+LEARN_UI[k][1]]); });
+    Object.keys(COLL.f.pack||{}).forEach(function(p){ chips.push(['pack',p,'🎁 '+p]); });
+    document.getElementById('collActive').innerHTML=chips.map(function(c){ return '<span class="cchip on" data-g="'+c[0]+'" data-v="'+cardEsc(c[1])+'">'+cardEsc(c[2])+' ✕</span>'; }).join('')
+      +(nf?'<span class="cchip info">'+COLL.list.length+' cards</span>':'');
+    // grid: placeholders, real mini cards drawn only when they come near the screen
+    var g=document.getElementById('collGrid');
+    if(COLL.observer) COLL.observer.disconnect();
+    if(!COLL.list.length){ g.innerHTML='<div class="coll-empty" style="grid-column:1/-1">No card matches these filters.</div>'; return; }
+    g.innerHTML=COLL.list.map(function(_,i){ return '<div class="mini" data-i="'+i+'"></div>'; }).join('');
+    var draw=function(el){ if(el.dataset.done) return; el.dataset.done='1'; var it=COLL.list[+el.dataset.i]; if(it) el.innerHTML=renderCardSVG(it,'front').replace(/ filter="url\(#[^)]*Grain\)"/g,' '); };
+    if('IntersectionObserver' in window){
+      COLL.observer=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ draw(e.target); COLL.observer.unobserve(e.target); } }); },{root:document.getElementById('coll'),rootMargin:'600px 0px'});
+      Array.prototype.forEach.call(g.children,function(el){ COLL.observer.observe(el); });
+    } else Array.prototype.forEach.call(g.children,draw);
+  }
+  function collFilterBody(){
+    var f=COLL.f, h='';
+    var grp=function(lab,key,items){ h+='<div class="cf-lab">'+lab+'</div><div class="cf-chips">'+items.map(function(x){ return '<span class="cchip'+(f[key][x[0]]?' on':'')+'" data-g="'+key+'" data-v="'+cardEsc(x[0])+'">'+cardEsc(x[1])+'</span>'; }).join('')+'</div>'; };
+    grp('RARITY','tier',TIER_ORDER.map(function(t){ return [t,TIER_UI[t][0]+' '+TIER_UI[t][1]]; }));
+    grp('TYPE','type',TYPE_CATS.map(function(t){ return [t,t.charAt(0)+t.slice(1).toLowerCase()]; }));
+    grp('DOMAIN','dom',DOMAINS.map(function(d){ return [d[0],d[1]+' '+d[0]]; }));
+    grp('LEARNING','learn',['again','good','easy','new'].map(function(k){ return [k,LEARN_UI[k][0]+' '+LEARN_UI[k][1]]; }));
+    var packs=collPacks(); if(packs.length) grp('PACK','pack',packs.map(function(p){ return [p,'🎁 '+p]; }));
+    document.getElementById('cfBody').innerHTML=h;
+    var n=(COLL.data||[]).filter(collPass).length;
+    document.getElementById('cfGo').textContent='Show '+n+' card'+(n===1?'':'s');
+  }
+  function collPacks(){ var s={}; (COLL.data||[]).forEach(function(it){ if(it.pack) s[it.pack]=1; }); return Object.keys(s).sort(); }
+  function collToggle(g,v){ if(COLL.f[g][v]) delete COLL.f[g][v]; else COLL.f[g][v]=1; }
+  /* ===================== MOVIE MODE =====================
+     Listens through the microphone, keeps only the last 12 s in memory (a loop), and on each tap saves the last 8 s
+     (7 s before the tap + 1 s after) as a small WAV on the phone (IndexedDB). Each moment is sent in the background to be
+     transcribed; at the end you review them, the kept ones become cards in one go, then the pack is opened. */
+  var MV_BEFORE=7, MV_AFTER=1, MV_RING=12, MV_RATE=16000;
+  var MV={ctx:null,stream:null,src:null,node:null,ring:null,w:0,filled:0,sr:48000,t0:0,pausedMs:0,pauseAt:0,timer:null,wake:null,
+          session:null,count:0,lastTap:0,queue:[],busy:false,moments:[],ri:0,audio:null,cards:[],order:[],shown:-1};
+
+  /* --- tiny IndexedDB store: moments survive a crash or a reload --- */
+  var _mvDb=null;
+  function mvDb(){
+    if(_mvDb) return Promise.resolve(_mvDb);
+    return new Promise(function(res,rej){
+      var rq=indexedDB.open('onetap-movie',1);
+      rq.onupgradeneeded=function(){ var db=rq.result; if(!db.objectStoreNames.contains('moments')){ var s=db.createObjectStore('moments',{keyPath:'id'}); s.createIndex('session','session'); } };
+      rq.onsuccess=function(){ _mvDb=rq.result; res(_mvDb); }; rq.onerror=function(){ rej(rq.error); };
+    });
+  }
+  function mvPut(m){ return mvDb().then(function(db){ return new Promise(function(res,rej){ var tx=db.transaction('moments','readwrite'); tx.objectStore('moments').put(m); tx.oncomplete=function(){ res(m); }; tx.onerror=function(){ rej(tx.error); }; }); }); }
+  function mvList(session){ return mvDb().then(function(db){ return new Promise(function(res,rej){ var out=[]; var rq=db.transaction('moments').objectStore('moments').index('session').openCursor(IDBKeyRange.only(session)); rq.onsuccess=function(){ var c=rq.result; if(c){ out.push(c.value); c.continue(); } else res(out.sort(function(a,b){ return a.n-b.n; })); }; rq.onerror=function(){ rej(rq.error); }; }); }); }
+  function mvClear(session){ return mvList(session).then(function(list){ return mvDb().then(function(db){ return new Promise(function(res){ var tx=db.transaction('moments','readwrite'); list.forEach(function(m){ tx.objectStore('moments').delete(m.id); }); tx.oncomplete=res; tx.onerror=res; }); }); }); }
+  function mvSess(v){ if(v===undefined){ try{ return JSON.parse(localStorage.getItem('mvSession')||'null'); }catch(e){ return null; } } if(v) localStorage.setItem('mvSession',JSON.stringify(v)); else localStorage.removeItem('mvSession'); }
+
+  function mvShow(id){ ['mvStart','mvRec','mvWait','mvRev','mvPack','mvDone'].forEach(function(s){ document.getElementById(s).classList.toggle('on',s===id); }); }
+  function mvOpen(){
+    closeAllDrawers(); if(addModal) addModal.classList.remove('open');
+    var m=document.getElementById('mv'); m.classList.add('open'); m.setAttribute('aria-hidden','false');
+    document.getElementById('mvPackName').value='';
+    var s=mvSess(), box=document.getElementById('mvResumeBox'); box.innerHTML='';
+    if(s&&s.id){
+      mvList(s.id).then(function(list){
+        if(!list.length){ mvSess(null); return; }
+        box.innerHTML='<div class="mv-lab">UNFINISHED SESSION</div><button class="mv-big alt" id="mvResumeOld">↩ Review '+list.length+' moment'+(list.length>1?'s':'')+(s.pack?' from “'+cardEsc(s.pack)+'”':'')+'</button><button class="mv-prev" id="mvDropOld">Delete them</button>';
+        document.getElementById('mvResumeOld').onclick=function(){ MV.session=s; mvFinish(); };
+        document.getElementById('mvDropOld').onclick=function(){ if(confirm('Delete these moments?')){ mvClear(s.id); mvSess(null); box.innerHTML=''; } };
+      }).catch(function(){});
+    }
+    mvShow('mvStart');
+  }
+  function mvCloseAll(){
+    var rec=document.getElementById('mvRec').classList.contains('on');
+    if(rec&&MV.count&&!confirm('Stop listening? Your '+MV.count+' moment'+(MV.count>1?'s are':' is')+' kept: you can review them later from Movie mode.')) return;
+    mvStopCapture();
+    if(MV.audio){ try{ MV.audio.pause(); }catch(e){} }
+    var m=document.getElementById('mv'); m.classList.remove('open'); m.setAttribute('aria-hidden','true');
+  }
+
+  /* --- capture --- */
+  function mvStartCapture(){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ alert('This phone/browser cannot record audio here.'); return Promise.reject(new Error('no audio')); }
+    if(!MV.ctx||MV.ctx.state==='closed') MV.ctx=new AC();            // created inside the tap (iOS rule)
+    try{ MV.ctx.resume(); }catch(e){}
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}}).then(function(stream){
+      MV.stream=stream; MV.sr=MV.ctx.sampleRate;
+      if(!MV.ring||MV.ring.length!==MV.sr*MV_RING){ MV.ring=new Float32Array(MV.sr*MV_RING); MV.w=0; MV.filled=0; }
+      MV.src=MV.ctx.createMediaStreamSource(stream);
+      MV.node=MV.ctx.createScriptProcessor(4096,1,1);
+      MV.node.onaudioprocess=function(e){
+        var d=e.inputBuffer.getChannelData(0), r=MV.ring, L=r.length, w=MV.w;
+        for(var i=0;i<d.length;i++){ r[w]=d[i]; w++; if(w===L) w=0; }
+        MV.w=w; MV.filled=Math.min(L,MV.filled+d.length);
+      };
+      MV.src.connect(MV.node); MV.node.connect(MV.ctx.destination);   // output stays silent
+      stream.getAudioTracks().forEach(function(t){ t.onended=function(){ mvPaused(true); }; });
+      // Safari only lets the audio engine start during a tap: if it is still asleep here, the next tap wakes it up
+      if(MV.ctx.state!=='running'){ try{ MV.ctx.resume().catch(function(){}); }catch(e){} }
+    }, function(err){ err.step='mic'; throw err; });
+  }
+  function mvStopCapture(){
+    clearInterval(MV.timer); MV.timer=null;
+    try{ if(MV.node){ MV.node.onaudioprocess=null; MV.node.disconnect(); } }catch(e){}
+    try{ if(MV.src) MV.src.disconnect(); }catch(e){}
+    if(MV.stream) MV.stream.getTracks().forEach(function(t){ t.onended=null; t.stop(); });
+    MV.stream=null; MV.node=null; MV.src=null;
+    try{ if(MV.ctx&&MV.ctx.state!=='closed') MV.ctx.close(); }catch(e){} MV.ctx=null;
+    if(MV.wake){ try{ MV.wake.release(); }catch(e){} MV.wake=null; }
+  }
+  function mvWake(){ if(navigator.wakeLock&&navigator.wakeLock.request){ navigator.wakeLock.request('screen').then(function(l){ MV.wake=l; }).catch(function(){}); } }
+  function mvGo(){
+    var pack=document.getElementById('mvPackName').value.replace(/\s+/g,' ').trim().slice(0,60);
+    var btn=document.getElementById('mvGo'); btn.disabled=true; btn.textContent='Asking for the microphone…';
+    mvStartCapture().then(function(){
+      MV.session={id:'mv'+Date.now(),pack:pack,started:Date.now()}; mvSess(MV.session);
+      MV.count=0; MV.queue=[]; MV.t0=Date.now(); MV.pausedMs=0; MV.pauseAt=0; MV.lastTap=0;
+      document.getElementById('mvRecTitle').textContent=pack?('🎬 '+pack.toUpperCase()):'🎬 MOVIE MODE';
+      document.getElementById('mvCount').textContent='0'; document.getElementById('mvDots').innerHTML='';
+      mvPaused(false); mvShow('mvRec'); mvWake();
+      MV.timer=setInterval(mvTick,1000);
+      setTimeout(mvTick,600);
+    }).catch(function(e){
+      var nm=(e&&e.name)||'Error';
+      if(e&&e.step==='mic') alert('Microphone not available ('+nm+'): '+(e.message||e)+'\nCheck Settings → Apps → Safari → Microphone, then try again.');
+      else alert('Could not start listening ('+nm+'): '+(e&&e.message?e.message:e));
+    }).finally(function(){ btn.disabled=false; btn.textContent='▶ Start listening'; });
+  }
+  function mvElapsed(){ return Math.max(0,(MV.pauseAt||Date.now())-MV.t0-MV.pausedMs); }
+  function mvFmt(ms){ var s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor(s/60)%60; s=s%60; return h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+  function mvTick(){
+    document.getElementById('mvTimer').textContent=mvFmt(mvElapsed());
+    if(MV.ctx&&MV.ctx.state!=='running'&&!MV.pauseAt) mvPaused(true);   // iOS interrupted the audio (call, lock, other app)
+  }
+  function mvPaused(on){
+    var lbl=document.getElementById('mvRecLbl');
+    if(on){ if(!MV.pauseAt) MV.pauseAt=Date.now(); lbl.classList.add('paused'); lbl.querySelector('span').textContent='PAUSED';
+      var pz=document.getElementById('mvPause'), first=!MV.filled;
+      pz.querySelector('b').textContent=first?'🎙 One more tap':'⏸ Listening paused';
+      pz.querySelector('p').innerHTML=first?'iPhone needs a tap to switch the microphone on.':'The phone locked or you left the app, so the microphone stopped.<br>Your moments are safe.';
+      document.getElementById('mvResume').textContent=first?'▶ Start the microphone':'▶ Tap to resume';
+      pz.classList.add('on'); }
+    else{ if(MV.pauseAt){ MV.pausedMs+=Date.now()-MV.pauseAt; MV.pauseAt=0; } lbl.classList.remove('paused'); lbl.querySelector('span').textContent='LISTENING'; document.getElementById('mvPause').classList.remove('on'); }
+  }
+  function mvResume(){
+    if(MV.ctx&&MV.ctx.state!=='closed'){ try{ MV.ctx.resume(); }catch(e){} }   // must happen right inside the tap
+    var live=MV.stream&&MV.stream.getAudioTracks().some(function(t){ return t.readyState==='live'; });
+    var p;
+    if(live&&MV.ctx&&MV.ctx.state!=='closed'){ p=MV.ctx.resume(); }
+    else { mvStopCaptureKeepTimer(); MV.ring=null; p=mvStartCapture(); }
+    Promise.resolve(p).then(function(){ mvPaused(false); mvWake(); if(!MV.timer) MV.timer=setInterval(mvTick,1000); })
+      .catch(function(e){ alert('Could not restart the microphone: '+(e&&e.message?e.message:e)); });
+  }
+  function mvStopCaptureKeepTimer(){ var t=MV.timer; MV.timer=null; mvStopCapture(); MV.timer=t; }
+
+  function mvMark(){
+    if(MV.ctx&&MV.ctx.state!=='running'){ try{ MV.ctx.resume(); }catch(e){} }
+    if(MV.pauseAt) return;
+    var now=Date.now(); if(now-MV.lastTap<1200) return; MV.lastTap=now;
+    var ring=document.getElementById('mvRing'); ring.classList.remove('hit'); void ring.offsetWidth; ring.classList.add('hit');
+    var fl=document.getElementById('mvFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+    var at=mvElapsed(); MV.count++; var n=MV.count;
+    document.getElementById('mvCount').textContent=n;
+    document.getElementById('mvDots').insertAdjacentHTML('beforeend','<i></i>');
+    mvToast('✓ Moment '+n+' saved');
+    setTimeout(function(){                      // keep 1 s after the tap: the sentence often ends just after
+      var wav=mvGrab(MV_BEFORE+MV_AFTER);
+      if(!wav) return;
+      var m={id:MV.session.id+'_'+n,session:MV.session.id,n:n,t:Math.max(0,at-MV_BEFORE*1000),wav:wav,status:'pending',transcript:'',pick:'',alts:[],peaks:mvPeaksFromLast()};
+      mvPut(m).catch(function(){}).then(function(){ MV.queue.push(m.id); mvPump(); });
+    },MV_AFTER*1000);
+  }
+  function mvToast(t){ var el=document.getElementById('mvToast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(function(){ el.classList.remove('show'); },1600); }
+  var _mvLastPcm=null;
+  function mvGrab(sec){
+    if(!MV.ring||!MV.filled) return null;
+    var r=MV.ring, L=r.length, n=Math.min(MV.filled,Math.round(MV.sr*sec)), start=(MV.w-n+L)%L;
+    var ratio=MV.sr/MV_RATE, outN=Math.floor(n/ratio), pcm=new Int16Array(outN), peak=0.0001;
+    for(var i=0;i<n;i+=8){ var a=Math.abs(r[(start+i)%L]); if(a>peak) peak=a; }
+    var gain=Math.min(8,0.9/peak);              // normalise quiet TV sound
+    for(var j=0;j<outN;j++){
+      var pos=j*ratio, k=Math.floor(pos), f=pos-k;
+      var s0=r[(start+k)%L], s1=r[(start+Math.min(k+1,n-1))%L];
+      var v=(s0+(s1-s0)*f)*gain; v=v>1?1:(v<-1?-1:v);
+      pcm[j]=v<0?v*0x8000:v*0x7FFF;
+    }
+    _mvLastPcm=pcm;
+    return mvWav(pcm,MV_RATE);
+  }
+  function mvPeaksFromLast(){ var p=_mvLastPcm, out=[]; if(!p) return out; var step=Math.floor(p.length/34)||1; for(var i=0;i<34;i++){ var mx=0; for(var j=i*step;j<(i+1)*step&&j<p.length;j+=4){ var a=Math.abs(p[j]); if(a>mx) mx=a; } out.push(Math.round(mx/327.67)); } return out; }
+  function mvWav(pcm,rate){
+    var buf=new ArrayBuffer(44+pcm.length*2), v=new DataView(buf), wr=function(o,s){ for(var i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+    wr(0,'RIFF'); v.setUint32(4,36+pcm.length*2,true); wr(8,'WAVE'); wr(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); wr(36,'data'); v.setUint32(40,pcm.length*2,true);
+    for(var i=0;i<pcm.length;i++) v.setInt16(44+i*2,pcm[i],true);
+    return new Blob([buf],{type:'audio/wav'});
+  }
+
+  /* --- background transcription, one moment at a time --- */
+  function mvB64(blob){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){ res(String(fr.result).split(',')[1]||''); }; fr.onerror=function(){ rej(fr.error); }; fr.readAsDataURL(blob); }); }
+  function mvPump(){
+    if(MV.busy||!MV.queue.length) return;
+    MV.busy=true; var id=MV.queue.shift();
+    mvDb().then(function(db){ return new Promise(function(res){ var rq=db.transaction('moments').objectStore('moments').get(id); rq.onsuccess=function(){ res(rq.result); }; rq.onerror=function(){ res(null); }; }); })
+    .then(function(m){
+      if(!m||m.status==='done') return;
+      return mvB64(m.wav).then(function(b64){
+        var pack=(MV.session&&MV.session.pack)||'';
+        return postWithTimeout(base,'action=movie_moment&audio_mime=audio%2Fwav&pack='+encodeURIComponent(pack)+'&audio_b64='+encodeURIComponent(b64),60000).then(function(r){ return r.json(); });
+      }).then(function(j){
+        if(j&&j.ok){ m.status='done'; m.transcript=j.transcript||''; m.pick=j.pick||''; m.alts=j.alts||[]; }
+        else { m.status='error'; m.err=(j&&j.error)||'error'; }
+        return mvPut(m);
+      }).catch(function(e){ m.status='error'; m.err=String(e&&e.message||e); return mvPut(m); });
+    })
+    .catch(function(){})
+    .finally(function(){ MV.busy=false; mvPump(); mvWaitUpdate(); });
+  }
+
+  /* --- stop -> wait for the transcriptions -> review --- */
+  function mvStop(){
+    if(MV.count===0){ if(!confirm('No moment saved yet. Stop anyway?')) return; mvStopCapture(); mvSess(null); mvCloseAll(); return; }
+    mvStopCapture();
+    setTimeout(mvFinish,(MV_AFTER*1000)+150);    // let the last tap finish saving
+  }
+  function mvFinish(){
+    mvShow('mvWait'); document.getElementById('mvWaitT').textContent='Transcribing your moments…'; document.getElementById('mvWaitP').textContent='';
+    mvList(MV.session.id).then(function(list){
+      var retry=list.filter(function(m){ return m.status!=='done'; });
+      retry.forEach(function(m){ if(MV.queue.indexOf(m.id)<0) MV.queue.push(m.id); });
+      MV._retried=true; mvPump(); mvWaitUpdate();
+    });
+  }
+  function mvWaitUpdate(){
+    if(!document.getElementById('mvWait').classList.contains('on')||!MV.session) return;
+    mvList(MV.session.id).then(function(list){
+      var left=list.filter(function(m){ return m.status==='pending'; }).length + (MV.busy?0:0);
+      var pend=MV.queue.length+(MV.busy?1:0);
+      document.getElementById('mvWaitP').textContent=pend?(pend+' left · '+list.length+' moment'+(list.length>1?'s':'')):'';
+      if(!pend){ MV.moments=list; mvReview(0); }
+    });
+  }
+  function mvReview(i){
+    var L=MV.moments;
+    if(!L.length){ mvSess(null); mvCloseAll(); return; }
+    L.forEach(function(m){ if(m.keep===undefined){ m.keep=null; m.front=m.pick||''; } });
+    MV.ri=Math.max(0,Math.min(i,L.length-1));
+    mvShow('mvRev'); mvRevDraw();
+  }
+  function mvHighlight(tr,pick){
+    var t=cardEsc(tr); if(!pick) return t;
+    var i=tr.toLowerCase().indexOf(pick.toLowerCase()); if(i<0) return t;
+    return cardEsc(tr.slice(0,i))+'<mark>'+cardEsc(tr.slice(i,i+pick.length))+'</mark>'+cardEsc(tr.slice(i+pick.length));
+  }
+  function mvRevDraw(){
+    var L=MV.moments, m=L[MV.ri], n=L.length;
+    var kept=L.filter(function(x){ return x.keep===true; }).length, skipped=L.filter(function(x){ return x.keep===false; }).length;
+    document.getElementById('mvRevPg').textContent=(MV.ri+1)+' / '+n;
+    document.getElementById('mvRevSub').textContent=(MV.session&&MV.session.pack)||'';
+    document.getElementById('mvRevBar').style.width=((kept+skipped)/n*100)+'%';
+    var peaks=(m.peaks&&m.peaks.length?m.peaks:[]).map(function(p){ return '<i style="height:'+Math.max(3,Math.round(p/100*30))+'px"></i>'; }).join('');
+    var h='<div class="mv-mom"><div class="mv-mt"><span>MOMENT '+m.n+'</span><span>at '+mvFmt(m.t)+'</span></div>'
+      +'<button class="mv-play" id="mvPlay"><span class="mv-pb" id="mvPb">▶</span><span class="mv-wave" id="mvWave">'+peaks+'</span></button>';
+    if(m.transcript) h+='<div class="mv-tr" id="mvTr">“'+mvHighlight(m.transcript,m.front)+'”</div>';
+    else h+='<div class="mv-tr empty">'+(m.status==='error'?'Could not transcribe this moment (no connection?). <a href="#" id="mvRetry" style="color:#facc15">Retry</a> or type the expression yourself.':'No words could be heard here. Listen again and type the expression, or skip.')+'</div>';
+    h+='<div class="mv-lab">CARD FRONT · tap to edit</div><input class="mv-in" id="mvFront" value="'+cardEsc(m.front||'')+'" placeholder="Type the expression…" autocomplete="off" autocapitalize="off">';
+    var alts=(m.alts||[]).concat(m.pick&&m.front!==m.pick?[m.pick]:[]).filter(function(a,ix,arr){ return a&&a!==m.front&&arr.indexOf(a)===ix; });
+    if(alts.length) h+='<div class="mv-lab">OR PICK ANOTHER</div><div class="mv-alts">'+alts.map(function(a){ return '<span data-alt="'+cardEsc(a)+'">'+cardEsc(a)+'</span>'; }).join('')+'</div>';
+    h+='</div><div class="mv-btns"><button class="mv-skip" id="mvSkip">✕ Skip</button><button class="mv-ok" id="mvKeep">✓ Create card</button></div>'
+      +'<div class="mv-sum">'+kept+' to create · '+skipped+' skipped · '+(n-kept-skipped)+' left</div>'
+      +(MV.ri>0?'<button class="mv-prev" id="mvPrev">‹ Previous moment</button>':'');
+    var body=document.getElementById('mvRevBody'); body.innerHTML=h; body.scrollTop=0;
+    var inp=document.getElementById('mvFront');
+    inp.addEventListener('input',function(){ m.front=inp.value; var tr=document.getElementById('mvTr'); if(tr) tr.innerHTML='“'+mvHighlight(m.transcript,m.front.trim())+'”'; });
+    body.querySelectorAll('[data-alt]').forEach(function(s){ s.onclick=function(){ m.front=s.getAttribute('data-alt'); mvRevDraw(); }; });
+    document.getElementById('mvPlay').onclick=function(){ mvPlay(m); };
+    document.getElementById('mvSkip').onclick=function(){ m.keep=false; mvPut(m).catch(function(){}); mvNext(); };
+    document.getElementById('mvKeep').onclick=function(){ var f=String(m.front||'').replace(/\s+/g,' ').trim(); if(!f){ inp.focus(); inp.style.borderColor='#ef4444'; return; } m.front=f; m.keep=true; mvPut(m).catch(function(){}); mvNext(); };
+    var pv=document.getElementById('mvPrev'); if(pv) pv.onclick=function(){ MV.ri--; mvRevDraw(); };
+    var rt=document.getElementById('mvRetry'); if(rt) rt.onclick=function(e){ e.preventDefault(); m.status='pending'; mvPut(m).then(function(){ MV.queue.push(m.id); MV.moments=[]; mvFinish(); }); };
+  }
+  function mvPlay(m){
+    if(MV.audio){ try{ MV.audio.pause(); }catch(e){} if(MV.audio._id===m.id){ MV.audio=null; document.getElementById('mvPb').textContent='▶'; return; } }
+    var a=new Audio(URL.createObjectURL(m.wav)); a._id=m.id; MV.audio=a;
+    var pb=document.getElementById('mvPb'), bars=document.querySelectorAll('#mvWave i');
+    pb.textContent='❚❚';
+    a.ontimeupdate=function(){ var k=Math.round((a.currentTime/(a.duration||8))*bars.length); bars.forEach(function(b,ix){ b.classList.toggle('on',ix<k); }); };
+    a.onended=function(){ pb.textContent='▶'; bars.forEach(function(b){ b.classList.remove('on'); }); MV.audio=null; };
+    a.play().catch(function(){ pb.textContent='▶'; });
+  }
+  function mvNext(){
+    if(MV.audio){ try{ MV.audio.pause(); }catch(e){} MV.audio=null; }
+    var L=MV.moments, next=-1;
+    for(var k=MV.ri+1;k<L.length;k++){ if(L[k].keep===null){ next=k; break; } }
+    if(next<0) for(var k2=0;k2<L.length;k2++){ if(L[k2].keep===null){ next=k2; break; } }
+    if(next>=0){ MV.ri=next; mvRevDraw(); return; }
+    mvCreate();
+  }
+
+  /* --- create all kept cards at once --- */
+  function mvCreate(){
+    var kept=MV.moments.filter(function(m){ return m.keep===true; });
+    if(!kept.length){ mvClear(MV.session.id); mvSess(null); alert('No card created this time.'); mvCloseAll(); return; }
+    var seen={}, items=[];
+    kept.forEach(function(m){ var k=m.front.toLowerCase(); if(seen[k]) return; seen[k]=1; items.push({front:m.front,context:m.transcript||''}); });
+    mvShow('mvWait'); document.getElementById('mvWaitT').textContent='Creating '+items.length+' card'+(items.length>1?'s':'')+'…'; document.getElementById('mvWaitP').textContent='The AI writes the backs and the POWER';
+    var pack=(MV.session&&MV.session.pack)||'';
+    postWithTimeout(base,'action=add_batch&pack='+encodeURIComponent(pack)+'&items='+encodeURIComponent(JSON.stringify(items)),150000).then(function(r){ return r.json(); }).then(function(j){
+      if(!j||!j.ok||!j.cards) throw new Error((j&&j.error)||'server error');
+      var sid=MV.session.id; mvClear(sid); mvSess(null);
+      stats.new+=j.cards.length; try{ updateStats(); }catch(e){} COLL.data=null; try{ updateDeckInfo(); }catch(e){}
+      mvPackOpen(j.cards,pack);
+    }).catch(function(e){
+      document.getElementById('mvWaitT').textContent='Could not create the cards';
+      document.getElementById('mvWaitP').innerHTML=cardEsc(String(e&&e.message||e))+'<br><br><button class="mv-big" id="mvRetryCreate" style="width:220px">↻ Try again</button><button class="mv-prev" id="mvBackRev">‹ Back to the moments</button>';
+      document.getElementById('mvRetryCreate').onclick=mvCreate;
+      document.getElementById('mvBackRev').onclick=function(){ mvShow('mvRev'); mvRevDraw(); };
+    });
+  }
+
+  /* --- pack opening: weakest first, best card last --- */
+  var PK_RANK={basic:0,common:1,uncommon:2,rare:3,legendary:4};
+  function mvPackOpen(cards,pack){
+    MV.cards=cards.slice().sort(function(a,b){ var ta=PK_RANK[tierFor(cardPower(a))], tb=PK_RANK[tierFor(cardPower(b))]; return ta-tb||((cardPower(a)||0)-(cardPower(b)||0)); });
+    MV.shown=-1; MV.packName=pack;
+    document.getElementById('pkTitle').textContent=(pack||'Movie night').toUpperCase();
+    document.getElementById('pkBurst').className='pk-burst';
+    document.getElementById('pkRar').textContent='';
+    document.getElementById('pkCard').innerHTML='<div class="pk-back shake"><div><b>★</b><span>'+MV.cards.length+' CARDS</span></div></div>';
+    document.getElementById('pkTap').textContent='Tap to open the pack';
+    mvPackStack(); mvPackTally(); mvShow('mvPack');
+  }
+  function mvPackStack(){ document.getElementById('pkStack').innerHTML=MV.cards.map(function(_,i){ return '<div class="pk-mini'+(i<MV.shown?' done':'')+(i===MV.shown?' cur':'')+'"><div></div></div>'; }).join(''); }
+  function mvPackTally(){
+    var cnt={}; for(var i=0;i<=MV.shown;i++){ var t=tierFor(cardPower(MV.cards[i])); cnt[t]=(cnt[t]||0)+1; }
+    var h=TIER_ORDER.slice().reverse().filter(function(t){ return cnt[t]; }).map(function(t){ return '<span style="color:'+(t==='basic'?'#cbd5e1':TIER_UI[t][2])+'">'+cnt[t]+' '+TIER_UI[t][1]+'</span>'; }).join('');
+    var left=MV.cards.length-MV.shown-1; if(left>0) h+='<span style="color:#94a3b8">'+left+' × ?</span>';
+    document.getElementById('pkTally').innerHTML=h;
+  }
+  function mvPackNext(){
+    if(MV.shown>=MV.cards.length-1){ mvPackDone(); return; }
+    MV.shown++;
+    var it=MV.cards[MV.shown], t=tierFor(cardPower(it)), col=TIER_UI[t][2], hi=PK_RANK[t]>=3;
+    var b=document.getElementById('pkBurst');
+    b.style.background='repeating-conic-gradient('+col+'33 0 7deg,transparent 7deg 18deg)';
+    b.className='pk-burst'+(PK_RANK[t]>=2?' on':'');
+    var el=document.getElementById('pkCard');
+    el.style.filter=hi?'drop-shadow(0 0 26px '+col+'aa)':'drop-shadow(0 10px 24px rgba(0,0,0,.6))';
+    el.innerHTML=renderCardSVG(it,'front')+'<div class="pk-new">NEW!</div>';
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    var r=document.getElementById('pkRar'); r.style.color=t==='basic'?'#cbd5e1':col; r.style.textShadow=hi?'0 0 14px '+col:'none';
+    r.textContent=(hi?'★ ':'')+TIER_UI[t][1].toUpperCase()+(hi?' ★':'');
+    var last=MV.shown===MV.cards.length-1;
+    document.getElementById('pkTap').textContent=last?'Tap to see your pack':'Tap to reveal the next card · '+(MV.shown+1)+' / '+MV.cards.length;
+    mvPackStack(); mvPackTally();
+  }
+  function mvPackDone(){
+    var n=MV.cards.length;
+    document.getElementById('mvDoneT').textContent='🎁 '+(MV.packName?MV.packName.toUpperCase():'PACK OPENED');
+    document.getElementById('mvDoneP').textContent=n+' new card'+(n>1?'s':'')+' added to your deck. They will come in your daily sessions as new cards.';
+    var g=document.getElementById('mvDoneGrid');
+    g.innerHTML=MV.cards.slice().reverse().map(function(it,i){ return '<div class="mini" data-pk="'+i+'">'+renderCardSVG(it,'front').replace(/ filter="url\(#[^)]*Grain\)"/g,' ')+'</div>'; }).join('');
+    g.onclick=function(e){ var m=e.target.closest('[data-pk]'); if(!m) return; COLL.list=MV.cards.slice().reverse(); collOpenCard(+m.getAttribute('data-pk')); };
+    document.getElementById('mvDoneColl').style.display=MV.packName?'':'none';
+    mvShow('mvDone');
+  }
+  function initMovie(){
+    document.querySelectorAll('[data-mvclose]').forEach(function(b){ b.addEventListener('click',function(e){ e.stopPropagation(); mvCloseAll(); }); });
+    document.getElementById('mvGo').addEventListener('click',mvGo);
+    var rec=document.getElementById('mvRec');
+    rec.addEventListener('pointerdown',function(e){ if(e.target.closest('#mvStop')||e.target.closest('#mvPause')) return; mvMark(); });
+    document.getElementById('mvStop').addEventListener('click',function(e){ e.stopPropagation(); mvStop(); });
+    document.getElementById('mvResume').addEventListener('click',function(e){ e.stopPropagation(); mvResume(); });
+    document.getElementById('pkStage').parentNode.addEventListener('click',function(e){ if(e.target.closest('.mv-x')) return; mvPackNext(); });
+    document.getElementById('mvDoneOk').addEventListener('click',mvCloseAll);
+    document.getElementById('mvDoneColl').addEventListener('click',function(){
+      var p=MV.packName; mvCloseAll(); setTab('collection');
+      COLL.f={tier:{},type:{},dom:{},learn:{},pack:{}}; if(p) COLL.f.pack[p]=1; collOpen();
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(!document.getElementById('mvRec').classList.contains('on')||!MV.session) return;
+      if(document.hidden) mvPaused(true);
+    });
+    var sb=document.getElementById('serverBtn'); if(sb) sb.onclick=function(){ if(confirm('Change the server link on this phone?\nYour cards are not affected.')){ try{ localStorage.removeItem(OTS_KEY); }catch(e){} location.reload(); } };
+    var b1=document.getElementById('movieBtn'), b2=document.getElementById('movieBtn2');
+    if(b1) b1.addEventListener('click',mvOpen); if(b2) b2.addEventListener('click',mvOpen);
+  }
+  /* ---- Collection viewer: the card big, over the collection. ✕ or tap outside = close; tap = flip; swipe = next/previous ---- */
+  var CV={i:0,back:false};
+  function collOpenCard(i){
+    CV.i=i; CV.back=false;
+    var v=document.getElementById('collView'); v.classList.add('open'); v.setAttribute('aria-hidden','false');
+    cvDraw('pop');
+  }
+  function cvDraw(anim){
+    var it=COLL.list[CV.i]; if(!it) return cvClose();
+    var el=document.getElementById('cvCard');
+    el.style.transform=''; el.className='cv-card';
+    el.innerHTML=renderCardSVG(it,CV.back?'back':'front');
+    if(anim){ void el.offsetWidth; el.classList.add(anim); }
+    document.getElementById('cvPos').textContent='‹ '+(CV.i+1)+' / '+COLL.list.length+' ›';
+  }
+  function cvClose(){ var v=document.getElementById('collView'); v.classList.remove('open'); v.setAttribute('aria-hidden','true'); document.getElementById('cvCard').innerHTML=''; }
+  function cvIsOpen(){ return document.getElementById('collView').classList.contains('open'); }
+  function cvGo(d){
+    var n=CV.i+d; if(n<0||n>=COLL.list.length){ cvDraw(); return; }
+    CV.i=n; CV.back=false; cvDraw(d>0?'in-l':'in-r');
+  }
+  function initCollView(){
+    var v=document.getElementById('collView'), card=document.getElementById('cvCard');
+    document.getElementById('cvClose').addEventListener('click',function(e){ e.stopPropagation(); cvClose(); });
+    var x0=null,y0=0,dx=0,moved=false,onCard=false;
+    v.addEventListener('touchstart',function(e){ if(e.touches.length!==1) return; x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; moved=false; onCard=!!e.target.closest('#cvCard'); },{passive:true});
+    v.addEventListener('touchmove',function(e){ if(x0===null) return; dx=e.touches[0].clientX-x0; if(Math.abs(dx)>8||Math.abs(e.touches[0].clientY-y0)>8) moved=true; if(onCard||Math.abs(dx)>20){ card.style.transform='translateX('+dx+'px) rotate('+(dx/25)+'deg)'; } },{passive:true});
+    v.addEventListener('touchend',function(){ if(x0===null) return; x0=null;
+      if(moved&&Math.abs(dx)>60){ cvGo(dx<0?1:-1); v._swallow=Date.now(); return; }
+      card.style.transform=''; if(moved) v._swallow=Date.now();
+    });
+    v.addEventListener('click',function(e){
+      if(v._swallow&&Date.now()-v._swallow<400) return;
+      if(e.target.closest('#cvCard')){ CV.back=!CV.back; cvDraw('flip'); return; }
+      if(e.target.closest('.cv-x')) return;
+      cvClose();                     // tap on the dark background
+    });
+    document.addEventListener('keydown',function(e){ if(!cvIsOpen()) return; if(e.key==='Escape') cvClose(); if(e.key==='ArrowRight') cvGo(1); if(e.key==='ArrowLeft') cvGo(-1); });
+  }
+  function initCollection(){
+    document.getElementById('collSort').addEventListener('change',function(){ COLL.sort=this.value; collRender(); document.getElementById('coll').scrollTop=0; });
+    document.getElementById('collFilterBtn').addEventListener('click',function(){ collFilterBody(); openDrawer(document.getElementById('collFilterDrawer')); });
+    document.getElementById('cfBody').addEventListener('click',function(e){ var c=e.target.closest('.cchip'); if(!c) return; collToggle(c.dataset.g,c.dataset.v); collFilterBody(); });
+    document.getElementById('cfClear').addEventListener('click',function(){ COLL.f={tier:{},type:{},dom:{},learn:{},pack:{}}; collFilterBody(); });
+    document.getElementById('cfGo').addEventListener('click',function(){ closeAllDrawers(); collRender(); document.getElementById('coll').scrollTop=0; });
+    document.getElementById('collActive').addEventListener('click',function(e){ var c=e.target.closest('.cchip.on'); if(!c) return; collToggle(c.dataset.g,c.dataset.v); collRender(); });
+    document.getElementById('collGrid').addEventListener('click',function(e){ var m=e.target.closest('.mini'); if(m) collOpenCard(+m.dataset.i); });
+  }
+
+  var waiting=[]; // {item, at}
+  function releaseDueCards(pos){
+    var now=Date.now();
+    var ready=waiting.filter(function(w){ return w.at<=now; }).sort(function(a,b){ return a.at-b.at; });
+    if(!ready.length) return 0;
+    waiting=waiting.filter(function(w){ return w.at>now; });
+    var items=ready.map(function(w){ return w.item; });
+    Array.prototype.splice.apply(queue,[pos,0].concat(items));
+    Array.prototype.unshift.apply(queueAll,items);
+    return items.length;
+  }
+  function nextWaitMs(){ if(!waiting.length) return 0; return Math.max(0,Math.min.apply(null,waiting.map(function(w){ return w.at; }))-Date.now()); }
+  function fmtClock(ms){ var s=Math.ceil(ms/1000), m=Math.floor(s/60); s=s%60; return m+':'+String(s).padStart(2,'0'); }
+  function tickRelearn(){
+    if(challengeMode) return;
+    if(!queue[idx]){
+      if(releaseDueCards(0)){ idx=0; show(); updateProgress(); return; }
+      var clk=document.getElementById('waitClock'); if(clk) clk.textContent=fmtClock(nextWaitMs());
+    } else if(releaseDueCards(idx+1)){ updateProgress(); }
+  }
+
+  function updateProgress(){
+    var left=queue.length, done=sessionDone, total=left+done;
+    var bp0=document.getElementById('backPill'); if(bp0){ bp0.textContent='↻'+waiting.length; bp0.style.display=(waiting.length&&!isBrowse())?'':'none'; }
+    var pos=document.getElementById('browsePos');   // browsing (a colour or all cards): position shown small under the card
+    if(pos){ var on=isBrowse()&&left; pos.style.display=on?'block':'none'; if(on) pos.textContent='‹ '+(idx+1)+' / '+left+' ›'; }
+    if(challengeMode){ setStatus(left?(left+' left'):'All done 🎉'); var cb=document.getElementById('sessionBar'); if(cb) cb.style.width=(total?(done/total*100):0)+'%'; return; }
+    var G=GOALS.dailyGoal, D=DAILY.done;
+    setStatus((D<G?(D+' / '+G):(G+' / '+G+' ✓'+(D>G?'  +'+(D-G):'')))+(isBrowse()?'  ✕':''));   // daily goal always visible; ✕ = back to today's session
+    var bar=document.getElementById('sessionBar'); if(bar) bar.style.width=Math.min(100,G?D/G*100:0)+'%';
+    var bp=document.getElementById('backPill');
+    if(bp){ bp.style.display=waiting.length?'':'none'; bp.textContent='↻'+waiting.length; bp.style.display=(waiting.length&&!isBrowse())?'':'none'; }
+  }
+
+
+  function normalizeAudioUrl(u){ if(!u)return''; if(/^https?:\/\/drive\.google\.com\/uc\b/i.test(u)){ if(!/[?&]export=download\b/.test(u)) u+=(u.indexOf('?')>-1?'&':'?')+'export=download'; } return u; }
+  function normalizeImgUrl(u){ if(!u)return''; if(/^https?:\/\/drive\.google\.com\/uc\b/i.test(u)){ if(!/[?&]export=view\b/.test(u)) u+=(u.indexOf('?')>-1?'&':'?')+'export=view'; } return u; }
+  function safe(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function sentenceCase(s){ s=String(s||'').trim(); if(!s)return s; s=s.replace(/[.?!]\s*$/,''); return s.charAt(0).toUpperCase()+s.slice(1); }
+  function oneSentence(text){ var t=String(text||'').replace(/\s+/g,' ').trim(); var m=t.match(/^(.+?[.!?])\s|^(.{1,160})(?:\s|$)/); return (m?(m[1]||m[2]):t)||''; }
+
+  /* ===== Collectible card (SVG) — front + back ===== */
+  var CARD_TITLE_FONT = "'Barlow Semi Condensed','Arial Narrow',system-ui,sans-serif";
+  var CARD_NUM_FONT = "'Barlow','Arial',system-ui,sans-serif";
+  var CARD_PAL = {
+    basic:     { fT:'#8E96A3', fB:'#4D5563', pT:'#3E4552', pB:'#7A8494', glow:'#E3E8F0', sp:'#D5DCE6' },
+    common:    { fT:'#2F8A5A', fB:'#1A5537', pT:'#15452F', pB:'#2C8556', glow:'#7FDDA6', sp:'#8FE3B4' },
+    uncommon:  { fT:'#2F5BB0', fB:'#183670', pT:'#162E66', pB:'#2E5FA8', glow:'#5FA8E8', sp:'#7DB3E6' },
+    rare:      { fT:'#4F3D8B', fB:'#3D2660', pT:'#352461', pB:'#6A3B78', glow:'#A65A98', sp:'#A04D90' },
+    legendary: { fT:'#B35A24', fB:'#6E2A10', pT:'#5E2410', pB:'#A34F1A', glow:'#F2A845', sp:'#F5C060' }
+  };
+  var TIERS = {common:50, uncommon:65, rare:77, legendary:88};   // replaced by the calibrated values from the server
+  var TYPE_CATS = ['IDIOM','PHRASE','WORD','SLANG','PHRASAL VERB','PROVERB','CULTURE','QUOTE'];
+  var DOMAINS = [['Social','💬'],['Feelings','❤️'],['Conflict','⚔️'],['Competition','🏆'],['Work & money','💼'],['Mind','🧠'],['Daily life','🏠'],['Society','📰']];
+
+  /* Old category names (before the upgrade) are mapped so cards still look right */
+  function cardType(it){
+    var t=String(it&&it.cat1||'').trim(), up=t.toUpperCase();
+    if(TYPE_CATS.indexOf(up)>=0) return up;
+    var l=t.toLowerCase();
+    if(/phrasal/.test(l)) return 'PHRASAL VERB';
+    if(/idiom/.test(l)) return 'IDIOM';
+    if(/proverb|aphorism/.test(l)) return 'PROVERB';
+    if(/vocabulary|single word/.test(l)) return 'WORD';
+    if(/cultur/.test(l)) return 'CULTURE';
+    if(/slang/.test(l)) return 'SLANG';
+    if(/quote/.test(l)) return 'QUOTE';
+    if(!t){ return String(it&&it.front||'').trim().split(/\s+/).length===1?'WORD':'PHRASE'; }
+    return 'PHRASE';
+  }
+  function cardDomain(it){
+    var d=String(it&&it.cat2||'').trim().toLowerCase();
+    for(var i=0;i<DOMAINS.length;i++){ if(DOMAINS[i][0].toLowerCase()===d) return DOMAINS[i][0]; }
+    if(/feeling|relationship/.test(d)) return 'Feelings';
+    if(/work|business|money|shopping/.test(d)) return 'Work & money';
+    if(/politic|news/.test(d)) return 'Society';
+    if(/culture|entertainment/.test(d)) return 'Society';
+    if(/school|learning/.test(d)) return 'Mind';
+    if(/home|food|travel|health|time|direction|technology/.test(d)) return 'Daily life';
+    return 'Social';
+  }
+  function domainEmoji(name){ for(var i=0;i<DOMAINS.length;i++){ if(DOMAINS[i][0]===name) return DOMAINS[i][1]; } return '💬'; }
+  function cardPower(it){
+    var v=it?it.cefrScore:''; if(v===''||v==null) return null;
+    var n=Number(v); if(!isFinite(n)) return null;
+    return Math.max(0,Math.min(100,Math.round(n<=1?n*100:n)));
+  }
+  // LEVEL: the CEFR level given by the AI (Cambridge-style); falls back to the POWER bands for old cards
+  function cardLevel(it,p){ var l=String(it&&it.cefrLevel||'').toUpperCase().trim(); return /^(A1|A2|B1|B2|C1|C2)$/.test(l)?l:levelFor(p); }
+  // the 5 POWER criteria (1-5), same order as the server: rarity, hidden meaning, register, culture, complexity
+  var CRIT_UI=[['RARITY','Rarity'],['HIDDEN','Hidden meaning'],['REGISTER','Register'],['CULTURE','Culture'],['FORM','Complexity']];
+  function cardCrit(it){ var k=it&&it.crit; if(!k||k.length!==5) return null; for(var i=0;i<5;i++){ if(!(k[i]>=1&&k[i]<=5)) return null; } return k; }
+  function critStats(k,y,u){
+    var s='<line x1="200" x2="830" y1="'+(y-32)+'" y2="'+(y-32)+'" stroke="#C9A66B" stroke-width="2" opacity=".6"/>';
+    for(var i=0;i<5;i++){
+      var cx=246+i*134;
+      s+='<text x="'+cx+'" y="'+(y+8)+'" text-anchor="middle" class="'+u+'Hd" font-size="25" fill="#7A5A2A" letter-spacing="1">'+CRIT_UI[i][0]+'</text>';
+      for(var j=0;j<5;j++){
+        var on=j<k[i];
+        s+='<rect x="'+(cx-58+j*24)+'" y="'+(y+20)+'" width="20" height="28" rx="4" fill="'+(on?'#9A6420':'#E6D3A8')+'"'+(on?'':' stroke="#C9A66B" stroke-width="1.5"')+'/>';
+      }
+    }
+    return s;
+  }
+  function levelFor(p){ if(p==null) return '—'; if(p<20) return 'A1'; if(p<35) return 'A2'; if(p<50) return 'B1'; if(p<70) return 'B2'; if(p<85) return 'C1'; return 'C2'; }
+  function tierFor(p){ if(p==null) return 'basic'; if(p>=TIERS.legendary) return 'legendary'; if(p>=TIERS.rare) return 'rare'; if(p>=TIERS.uncommon) return 'uncommon'; if(p>=TIERS.common) return 'common'; return 'basic'; }
+
+  /* Back text: "FR: … / MEANING: … / EXAMPLE: …" (old free-text backs go into MEANING) */
+  function parseBack(back){
+    var out={trans:'',transLang:'fr',meaning:'',example:'',structured:false};
+    var rest=[];
+    String(back||'').split(/\n+/).forEach(function(line){
+      var l=line.trim(); if(!l) return; var m;
+      if((m=l.match(/^(FR|EN)\s*:\s*(.*)$/i))){ out.trans=m[2].trim(); out.transLang=m[1].toLowerCase(); out.structured=true; }
+      else if((m=l.match(/^MEANING\s*:\s*(.*)$/i))){ out.meaning=m[1].trim(); out.structured=true; }
+      else if((m=l.match(/^EXAMPLE\s*:\s*(.*)$/i))){ out.example=m[1].trim(); out.structured=true; }
+      else rest.push(l.replace(/^[•\-\*·]\s*/,''));
+    });
+    if(rest.length) out.meaning=(out.meaning?out.meaning+' ':'')+rest.join(' · ');
+    return out;
+  }
+
+  var _cardCtx = document.createElement('canvas').getContext('2d');
+  function cardTextWidth(text,size,family,weight,style){ _cardCtx.font=(style?style+' ':'')+(weight||800)+' '+size+'px '+family; return _cardCtx.measureText(String(text||'')).width; }
+  function cardSplitBalanced(words,n){
+    var total=words.join(' ').length, target=total/n, lines=[], cur=[];
+    for(var i=0;i<words.length;i++){
+      var w=words[i], curLen=cur.join(' ').length, withW=curLen+(cur.length?1:0)+w.length;
+      var mustBreak=(words.length-i)<=(n-lines.length-1);
+      var shouldBreak=Math.abs(curLen-target)<Math.abs(withW-target);
+      if(cur.length&&lines.length<n-1&&(mustBreak||shouldBreak)){ lines.push(cur.join(' ')); cur=[]; }
+      cur.push(w);
+    }
+    if(cur.length) lines.push(cur.join(' '));
+    return lines;
+  }
+  function cardLayoutTitle(text,maxW,maxH,cap){
+    var words=String(text||'').replace(/\s+/g,' ').trim().toUpperCase().split(' ').filter(Boolean);
+    if(!words.length) return {lines:[''],size:cap||140};
+    var best=null;
+    for(var n=1;n<=Math.min(7,words.length);n++){
+      var lines=cardSplitBalanced(words,n);
+      var widest=Math.max.apply(null,lines.map(function(l){ return cardTextWidth(l,100,CARD_TITLE_FONT,800); }))||1;
+      var size=Math.min(cap||150,Math.floor(maxW*100/widest),Math.floor(maxH/lines.length));
+      if(!best||size>best.size) best={lines:lines,size:size};
+    }
+    best.size=Math.max(best.size,24);
+    return best;
+  }
+  function cardWrap(text,size,maxW,style){
+    var words=String(text||'').replace(/\s+/g,' ').trim().split(' ').filter(Boolean), lines=[], cur='';
+    words.forEach(function(w){
+      var t=cur?cur+' '+w:w;
+      if(cur&&cardTextWidth(t,size,CARD_TITLE_FONT,600,style)>maxW){ lines.push(cur); cur=w; } else cur=t;
+    });
+    if(cur) lines.push(cur);
+    return lines;
+  }
+  function cardEsc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  var FRAME='M134,150 H898 L932,184 V1328 L898,1362 H134 L100,1328 V184 Z';
+  var GROUP='M140,368 L174,334 H856 L890,368 V1178 L794,1274 H510 C482,1274 474,1258 462,1241 C451,1226 443,1219 426,1219 H186 L140,1173 Z';
+  var TOPP_FRONT='M140,368 L174,334 H856 L890,368 V760 L860,792 H170 L140,762 Z';
+  var TOPP_BACK ='M140,368 L174,334 H856 L890,368 V512 L860,544 H170 L140,514 Z';
+
+  /* Grade history badge (bottom-right): how many times Again / Good / Easy — stored in the Sheet */
+  function histPills(it,u){
+    var h=it&&it.hist, a=h?Number(h.a)||0:0, g=h?Number(h.g)||0:0, e=h?Number(h.e)||0:0, last=h?String(h.last||''):'';
+    if(!a&&!g&&!e){
+      return '<rect x="782" y="1287" width="110" height="46" rx="23" fill="#2B1E08" opacity=".35" transform="translate(2,3)"/>'
+        +'<rect x="782" y="1287" width="110" height="46" rx="23" fill="url(#'+u+'Gold)" stroke="#5A3C0B" stroke-width="3"/>'
+        +'<text x="837" y="1321" font-family="'+CARD_NUM_FONT+'" font-weight="800" font-size="28" text-anchor="middle" fill="#5A3C0B" letter-spacing="3">NEW</text>';
+    }
+    var defs={again:['#f87171','#dc2626',a],good:['#22d3ee','#0891b2',g],easy:['#4ade80','#16a34a',e]};
+    var out='';
+    ['again','good','easy'].forEach(function(k,i){
+      var d=defs[k], x=568+i*108, isLast=(k===last);
+      out+='<linearGradient id="'+u+'H'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+d[0]+'"/><stop offset="1" stop-color="'+d[1]+'"/></linearGradient>'
+        +'<g opacity="'+(d[2]?1:.4)+'">'
+        +'<rect x="'+(x+2)+'" y="1290" width="96" height="46" rx="23" fill="#000" opacity=".3"/>'
+        +'<rect x="'+x+'" y="1287" width="96" height="46" rx="23" fill="url(#'+u+'H'+k+')" stroke="'+(isLast?'#FAD978':'#1B1430')+'" stroke-width="'+(isLast?5:2)+'"/>'
+        +'<text x="'+(x+48)+'" y="1321" font-family="'+CARD_NUM_FONT+'" font-weight="800" font-size="30" text-anchor="middle" fill="#fff" stroke="#1B1430" stroke-width="3" paint-order="stroke">'+(d[2]>99?'99+':d[2])+'</text>'
+        +'</g>';
+    });
+    return out;
+  }
+
+  var _cardUid=0;
+  /* opts: front, back, cat1, cat2, cefrScore  —  side: 'front' | 'back' */
+  function renderCardSVG(it,side){
+    var isBack=(side==='back');
+    var u='c'+(++_cardUid)+'_';
+    var power=cardPower(it), tier=tierFor(power), p=CARD_PAL[tier];
+    var level=cardLevel(it,power);
+    var type=cardType(it), domain=cardDomain(it), emo=domainEmoji(domain);
+    var TOPP=isBack?TOPP_BACK:TOPP_FRONT;
+
+    // Title
+    var T=isBack?cardLayoutTitle(it.front||'',640,150,110):cardLayoutTitle(it.front||'',640,385,150);
+    var lineH=T.size, cy=isBack?440:563;
+    var firstBase=Math.round(cy-(T.lines.length*lineH)/2+T.size*0.84);
+    var tStroke=Math.max(3,Math.round(T.size*0.035)), tOff=Math.max(3,Math.round(T.size*0.05));
+    var titleShadow='', titleFront='';
+    T.lines.forEach(function(l,i){
+      var y=firstBase+i*lineH;
+      titleShadow+='<text x="'+(515+Math.round(tOff*0.4))+'" y="'+(y+tOff)+'" class="'+u+'TtlSh" font-size="'+T.size+'" stroke-width="'+tStroke+'">'+cardEsc(l)+'</text>';
+      titleFront+='<text x="515" y="'+y+'" class="'+u+'Ttl" font-size="'+T.size+'" stroke-width="'+tStroke+'">'+cardEsc(l)+'</text>';
+    });
+
+    // Header: silver TYPE arrow, DOMAIN name, emoji in a gold circle
+    var typeW=Math.round(cardTextWidth(type,30,CARD_TITLE_FONT,800)+type.length*2+34);
+    var arrow='M150,180 H'+(150+typeW)+' L'+(150+typeW+24)+',205 L'+(150+typeW)+',230 H150 Z';
+    var domSize=Math.min(64,Math.floor(600*64/Math.max(1,cardTextWidth(domain.toUpperCase(),64,CARD_TITLE_FONT,800)+domain.length*2)));
+
+    var stars=[[300,395,3.2],[455,380,2],[720,410,2.4],[815,455,3.4],[225,640,4],[195,690,2.4],[612,700,2.4],[850,560,2.6],[805,745,2.2],[270,470,2]]
+      .filter(function(s){ return !isBack||s[1]<530; })
+      .map(function(s){ return '<circle cx="'+s[0]+'" cy="'+s[1]+'" r="'+s[2]+'" fill="#fff" opacity=".22"/>'; }).join('');
+
+    var rarLabel=tier.toUpperCase();
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 104 930 1306">'
+    +'<defs>'
+    +'<linearGradient id="'+u+'Gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F9D777"/><stop offset=".45" stop-color="#EDBB45"/><stop offset="1" stop-color="#D49A2A"/></linearGradient>'
+    +'<linearGradient id="'+u+'GoldV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FAD978"/><stop offset=".5" stop-color="#EDB943"/><stop offset="1" stop-color="#D99D2B"/></linearGradient>'
+    +'<linearGradient id="'+u+'Frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+p.fT+'"/><stop offset="1" stop-color="'+p.fB+'"/></linearGradient>'
+    +'<linearGradient id="'+u+'Panel" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+p.pT+'"/><stop offset="1" stop-color="'+p.pB+'"/></linearGradient>'
+    +'<radialGradient id="'+u+'Glow" cx="140" cy="'+(isBack?540:790)+'" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="'+p.glow+'" stop-opacity=".62"/><stop offset=".5" stop-color="'+p.glow+'" stop-opacity=".22"/><stop offset="1" stop-color="'+p.glow+'" stop-opacity="0"/></radialGradient>'
+    +'<linearGradient id="'+u+'Cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6E5C4"/><stop offset="1" stop-color="#EAD1A6"/></linearGradient>'
+    +'<linearGradient id="'+u+'Num" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3CC5E"/><stop offset=".5" stop-color="#E6B044"/><stop offset="1" stop-color="#D99F38"/></linearGradient>'
+    +'<linearGradient id="'+u+'Pill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D4A80"/><stop offset="1" stop-color="#093866"/></linearGradient>'
+    +'<linearGradient id="'+u+'Silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F5F7"/><stop offset=".55" stop-color="#C9CDD4"/><stop offset="1" stop-color="#9EA4AE"/></linearGradient>'
+    +'<filter id="'+u+'Grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>'
+    +'<filter id="'+u+'Drop" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="6" dy="10" stdDeviation="7" flood-color="#000" flood-opacity=".35"/></filter>'
+    +'<filter id="'+u+'Soft" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="2" dy="4" stdDeviation="2.5" flood-color="#3a2405" flood-opacity=".35"/></filter>'
+    +'<clipPath id="'+u+'FrameClip"><path d="'+FRAME+'"/></clipPath>'
+    +'<clipPath id="'+u+'ToppClip"><path d="'+TOPP+'"/></clipPath>'
+    +'<style>'
+    +'.'+u+'Ttl{font-family:'+CARD_TITLE_FONT+';font-weight:800;text-anchor:middle;fill:#F8F0DA;stroke:#2A1E3E;paint-order:stroke;stroke-linejoin:round}'
+    +'.'+u+'TtlSh{font-family:'+CARD_TITLE_FONT+';font-weight:800;text-anchor:middle;fill:#1E1433;stroke:#1E1433;stroke-linejoin:round;opacity:.9}'
+    +'.'+u+'Hd{font-family:'+CARD_TITLE_FONT+';font-weight:800}'
+    +'.'+u+'Bd{font-family:'+CARD_TITLE_FONT+';font-weight:600;fill:#2A1E3E}'
+    +'</style>'
+    +'</defs>'
+
+    // Gold body
+    +'<rect x="73" y="125" width="898" height="1280" rx="54" fill="#000" opacity=".3"/><rect x="67" y="115" width="898" height="1280" rx="54" fill="#2B1E08"/>'
+    +'<rect x="70" y="118" width="892" height="1274" rx="51" fill="url(#'+u+'Gold)"/>'
+    +'<rect x="76" y="124" width="880" height="1262" rx="46" fill="none" stroke="#FFEDB0" stroke-width="3" opacity=".55"/>'
+
+    // Coloured frame + background swirls
+    +'<path d="'+FRAME+'" fill="none" stroke="#B5801F" stroke-width="7"/>'
+    +'<path d="'+FRAME+'" fill="url(#'+u+'Frame)" stroke="#5B3E0C" stroke-width="2.5"/>'
+    +'<g clip-path="url(#'+u+'FrameClip)">'
+    +  '<ellipse cx="110" cy="760" rx="120" ry="520" fill="'+p.glow+'" opacity=".18"/><ellipse cx="930" cy="760" rx="90" ry="500" fill="'+p.glow+'" opacity=".12"/>'
+    +  '<g fill="none" stroke="#fff" stroke-width="24" opacity=".14"><circle cx="784" cy="1129" r="540"/><circle cx="784" cy="1129" r="410"/><circle cx="784" cy="1129" r="282"/><circle cx="221" cy="401" r="385"/><circle cx="221" cy="401" r="245"/></g>'
+    +  '<rect x="100" y="150" width="832" height="1212" fill="#fff" filter="url(#'+u+'Grain)" opacity=".10"/>'
+    +'</g>'
+
+    // Header
+    +'<path d="'+arrow+'" fill="#2A2F37" transform="translate(2,3)" opacity=".45"/>'
+    +'<path d="'+arrow+'" fill="url(#'+u+'Silver)" stroke="#6E747E" stroke-width="2"/>'
+    +'<text x="168" y="216" class="'+u+'Hd" font-size="30" fill="#2B2F36" letter-spacing="2">'+cardEsc(type)+'</text>'
+    +'<text x="152" y="300" class="'+u+'Hd" font-size="'+domSize+'" fill="#FFFFFF" stroke="#1B1430" stroke-width="6" paint-order="stroke" stroke-linejoin="round" letter-spacing="2">'+cardEsc(domain.toUpperCase())+'</text>'
+    +'<circle cx="846" cy="278" r="37" fill="#5A3C0B"/>'
+    +'<circle cx="846" cy="278" r="34" fill="url(#'+u+'Gold)" stroke="#FFEDB0" stroke-width="2"/>'
+    +'<text x="846" y="291" font-size="36" text-anchor="middle">'+emo+'</text>'
+
+    // Cream body with gold border
+    +'<path d="'+GROUP+'" fill="none" stroke="#5A3C0B" stroke-width="15" stroke-linejoin="round"/>'
+    +'<path d="'+GROUP+'" fill="url(#'+u+'Cream)" stroke="url(#'+u+'GoldV)" stroke-width="10" stroke-linejoin="round"/>'
+    +'<path d="'+GROUP+'" fill="#fff" filter="url(#'+u+'Grain)" opacity=".05"/>'
+
+    // Title panel (+ big transparent domain emoji)
+    +'<path d="'+TOPP+'" fill="url(#'+u+'Panel)"/>'
+    +'<path d="'+TOPP+'" fill="url(#'+u+'Glow)"/>'
+    +'<g clip-path="url(#'+u+'ToppClip)"><text x="800" y="'+(isBack?560:800)+'" font-size="'+(isBack?170:230)+'" text-anchor="middle" opacity=".14">'+emo+'</text></g>'
+    +'<path d="'+TOPP+'" fill="#fff" filter="url(#'+u+'Grain)" opacity=".10"/>'
+    +stars
+    +'<path d="'+TOPP+'" fill="none" stroke="#5A3C0B" stroke-width="15" stroke-linejoin="round"/>'
+    +'<path d="'+TOPP+'" fill="none" stroke="url(#'+u+'GoldV)" stroke-width="10" stroke-linejoin="round"/>'
+    +'<path d="'+TOPP+'" fill="none" stroke="#FFF1C2" stroke-width="2" stroke-linejoin="round" opacity=".6" transform="translate(0,-2)"/>'
+    +'<g>'+titleShadow+'</g><g>'+titleFront+'</g>';
+
+    if(!isBack){
+      var lvlText='LEVEL '+level, lvlW=Math.max(300,Math.round(cardTextWidth(lvlText,58,CARD_NUM_FONT,800)+lvlText.length*2+90)), lx=Math.round(517-lvlW/2);
+      svg+='<rect x="'+(lx-3)+'" y="866" width="'+(lvlW+10)+'" height="106" rx="53" fill="#3a2405" opacity=".3"/><rect x="'+(lx-5)+'" y="862" width="'+(lvlW+10)+'" height="106" rx="53" fill="#0A2A55"/>'
+      +'<rect x="'+lx+'" y="867" width="'+lvlW+'" height="96" rx="48" fill="#3F6A8E"/>'
+      +'<rect x="'+(lx+4)+'" y="871" width="'+(lvlW-8)+'" height="88" rx="44" fill="url(#'+u+'Pill)"/>'
+      +'<rect x="'+(lx+13)+'" y="875" width="'+(lvlW-26)+'" height="34" rx="17" fill="#fff" opacity=".07"/>'
+      +'<text x="517" y="935" font-family="'+CARD_NUM_FONT+'" font-weight="800" font-size="58" text-anchor="middle" fill="#F0C451" stroke="#061F3D" stroke-width="3" paint-order="stroke" stroke-linejoin="round" letter-spacing="2">'+cardEsc(lvlText)+'</text>'
+      +'<text x="518" y="1153" font-family="'+CARD_TITLE_FONT+'" font-weight="800" font-size="215" text-anchor="middle" fill="#3a2405" stroke="#3a2405" stroke-width="8" stroke-linejoin="round" letter-spacing="3" opacity=".3">'+(power==null?'—':power)+'</text>'
+      +'<text x="515" y="1148" font-family="'+CARD_TITLE_FONT+'" font-weight="800" font-size="215" text-anchor="middle" fill="url(#'+u+'Num)" stroke="#2C2314" stroke-width="8" paint-order="stroke" stroke-linejoin="round" letter-spacing="3">'+(power==null?'—':power)+'</text>'
+      +'<text x="519" y="1196" font-family="'+CARD_NUM_FONT+'" font-weight="800" font-size="32" text-anchor="middle" fill="#8A6A3A" letter-spacing="8">POWER</text>';
+    } else {
+      var b=parseBack(it.back);
+      var secs=[];
+      if(b.trans) secs.push({h:b.transLang==='en'?'IN ENGLISH':'EN FRANÇAIS',t:b.trans});
+      if(b.meaning) secs.push({h:'MEANING',t:b.meaning});
+      if(b.example) secs.push({h:'EXAMPLE',t:b.example,it:true});
+      var crit=cardCrit(it);
+      var top=572, avail=crit?486:616, maxW=650, HEAD=44, GAP=40;
+      if(crit) svg+=critStats(crit,1114,u);
+      if(!secs.length){
+        svg+='<text x="515" y="880" text-anchor="middle" class="'+u+'Bd" font-size="44" fill="#8A6A3A">No back yet</text>';
+      } else {
+        var size=50, lay=null;
+        for(;size>=22;size-=2){
+          var h=0; lay=secs.map(function(s){ var ls=cardWrap(s.t,size,maxW,s.it?'italic':''); h+=HEAD+ls.length*size*1.2; return ls; });
+          h+=GAP*(secs.length-1);
+          if(h<=avail) break;
+        }
+        var total=0; lay.forEach(function(ls){ total+=HEAD+ls.length*size*1.2; }); total+=GAP*(secs.length-1);
+        var y=top+Math.max(0,(avail-total)/2);
+        secs.forEach(function(s,i){
+          if(i>0){ svg+='<line x1="200" x2="830" y1="'+Math.round(y-GAP/2)+'" y2="'+Math.round(y-GAP/2)+'" stroke="#C9A66B" stroke-width="2" opacity=".6"/>'; }
+          svg+='<text x="182" y="'+Math.round(y+28)+'" class="'+u+'Hd" font-size="28" fill="#8A6A3A" letter-spacing="6">'+s.h+'</text>';
+          y+=HEAD;
+          lay[i].forEach(function(l){
+            y+=size*1.2;
+            svg+='<text x="182" y="'+Math.round(y-size*0.28)+'" class="'+u+'Bd" font-size="'+size+'"'+(s.it?' font-style="italic"':'')+'>'+cardEsc(l)+'</text>';
+          });
+          y+=GAP;
+        });
+      }
+    }
+
+    svg+='<text x="161" y="1312" font-family="'+CARD_TITLE_FONT+'" font-weight="800" font-size="52" fill="#160C2C" letter-spacing="2" opacity=".7">'+rarLabel+'</text>'
+    +'<text x="158" y="1309" font-family="'+CARD_TITLE_FONT+'" font-weight="800" font-size="52" fill="#F4EAD0" letter-spacing="2">'+rarLabel+'</text>'
+    +histPills(it,u)
+    +'</svg>';
+    return '<div class="svgwrap">'+svg+'</div>';
+  }
+
+
+  /* ===== networking ===== */
+  function fetchWithTimeout(url,ms){ ms=ms||15000; if(window.AbortController){var c=new AbortController();var id=setTimeout(function(){try{c.abort('timeout');}catch(_){}},ms);return fetch(url,{cache:'no-store',signal:c.signal}).finally(function(){clearTimeout(id);});} return Promise.race([fetch(url,{cache:'no-store'}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]); }
+  function postWithTimeout(url,body,ms){ ms=ms||20000; if(window.AbortController){var c=new AbortController();var id=setTimeout(function(){try{c.abort('timeout');}catch(_){}},ms);return fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body,signal:c.signal}).finally(function(){clearTimeout(id);});} return Promise.race([fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]); }
+
+  /* ===== MCQ ===== */
+  function mcqKey(it){ return (String(it.front||'')+'\n'+String(it.back||'')); }
+  function updateBlitzProgress(){ try{ var total=totalAtStart||queue.length||1; var remaining=queue.length; var done=Math.max(0,total-remaining); var pct=Math.max(0,Math.min(100,(done/total)*100)); mcqBarEl.style.width=pct.toFixed(1)+'%'; }catch(_){} }
+  function renderMCQ(mcq){
+    if(!mcq){ mcqWrapEl.style.display='none'; return; }
+    mcqWrapEl.style.display='block';
+    mcqQEl.textContent=mcq.question||'Choose the best answer.';
+    var answerIdx=Number.isInteger(mcq.answer)?mcq.answer:0;
+    mcqRowEl.innerHTML='';
+    (mcq.choices||[]).forEach(function(choice,i){
+      var btn=document.createElement('button');
+      btn.className='mcq'; btn.textContent=sentenceCase(choice);
+      btn.onclick=function(){
+        var correct=(i===answerIdx);
+        btn.classList.add(correct?'correct':'wrong');
+        Array.from(mcqRowEl.children).forEach(function(b){b.disabled=true;});
+        setTimeout(function(){ grade(correct?'easy':'again'); },450);
+      };
+      mcqRowEl.appendChild(btn);
+    });
+    updateBlitzProgress();
+  }
+
+  /* ===== Core ===== */
+  var curFrontHTML='', curBackHTML='', backShown=false;
+  function renderItem(item){
+    var hasBack=!!(item.back&&String(item.back).trim());
+    curFrontHTML=renderCardSVG(item,'front');
+    curBackHTML=hasBack?renderCardSVG(item,'back'):'';
+    backShown=false;
+    var html='<div class="flipbox" id="flipbox">'+curFrontHTML+'</div>';
+    if(item.imageUrl){ var imgUrl=normalizeImgUrl(item.imageUrl); var bust=imgUrl+(imgUrl.indexOf('?')>-1?'&':'?')+'t='+Date.now(); html+='<div class="media"><img src="'+bust+'" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"></div>'; }
+    if(item.audioUrl&&/^https?:\/\//.test(item.audioUrl)){ var au=normalizeAudioUrl(item.audioUrl); var bustAu=au+(au.indexOf('?')>-1?'&':'?')+'t='+Date.now(); html+='<div class="media"><a class="audio-link" href="'+bustAu+'" target="_blank" rel="noopener">🔊 Open audio</a></div>'; }
+    backBtnsRow.style.display='grid';
+    showBackBtn.style.display='';
+    showBackBtn.disabled=!hasBack;
+    hideBackBtn.style.display='none';
+    return html;
+  }
+  function toggleBack(showIt){
+    var box=document.getElementById('flipbox'); if(!box) return;
+    if(showIt&&!curBackHTML) return;
+    if(showIt===backShown){ return; }
+    backShown=!!showIt;
+    box.innerHTML=backShown?curBackHTML:curFrontHTML;
+    box.classList.remove('flip'); void box.offsetWidth; box.classList.add('flip'); setTimeout(function(){ box.classList.remove('flip'); },360);
+    showBackBtn.style.display=backShown?'none':''; hideBackBtn.style.display=backShown?'':'none';
+  }
+  /* Bubble lists (red / blue / green): swipe left = next card, swipe right = previous card. No grade needed. */
+  function isBrowse(){ return (listLabel.indexOf('last-')===0 || listLabel==='all' || listLabel==='coll') && !challengeMode; }
+  var swipeX=null, swipeY=null, swipeDX=0, swiping=false, swallowClick=false;
+  function browseGo(dir){
+    var n=idx+dir;
+    if(n<0||n>=queue.length){ return false; }
+    idx=n; show(); updateProgress();
+    var fb=document.getElementById('flipbox'); if(fb) fb.classList.add(dir>0?'in-l':'in-r');
+    return true;
+  }
+  function initSwipe(){
+    cardEl.addEventListener('touchstart',function(e){
+      if(!isBrowse()||e.touches.length!==1) return;
+      swipeX=e.touches[0].clientX; swipeY=e.touches[0].clientY; swipeDX=0; swiping=false;
+    },{passive:true});
+    cardEl.addEventListener('touchmove',function(e){
+      if(swipeX===null) return;
+      var dx=e.touches[0].clientX-swipeX, dy=e.touches[0].clientY-swipeY;
+      if(!swiping){ if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)) swiping=true; else if(Math.abs(dy)>12){ swipeX=null; return; } else return; }
+      e.preventDefault(); swipeDX=dx;
+      var fb=document.getElementById('flipbox'); if(fb){ fb.classList.remove('snap','in-l','in-r'); fb.style.transform='translateX('+dx+'px) rotate('+(dx/25)+'deg)'; }
+    },{passive:false});
+    cardEl.addEventListener('touchend',function(){
+      if(swipeX===null) return;
+      var dx=swipeDX, was=swiping; swipeX=null; swiping=false;
+      if(!was) return;
+      swallowClick=true; setTimeout(function(){ swallowClick=false; },350);
+      var moved=Math.abs(dx)>60 && browseGo(dx<0?1:-1);
+      if(!moved){ var fb=document.getElementById('flipbox'); if(fb){ fb.classList.add('snap'); fb.style.transform=''; } }
+    });
+  }
+
+  function flipFromTap(){
+    if(swallowClick) return;
+    if(blitzMode||hardBlitzMode||ultimateBlitzMode) return;
+    toggleBack(!backShown);
+  }
+  function show(){
+    try{
+      var item=queue[idx];
+      document.body.classList.toggle('no-card',!item);
+      if(doneForToday&&listLabel==='due'){
+        cardEl.innerHTML='<div class="waiting-state"><div class="goal-big">👋</div><h3>Done for today</h3><p>'+DAILY.done+' cards today. See you tomorrow!</p><button class="goal-btn" id="keepGoingBtn">Keep going anyway</button></div>';
+        backBtnsRow.style.display='none'; mcqWrapEl.style.display='none'; document.body.classList.add('no-card');
+        return;
+      }
+      if(!item&&waiting.length){
+        cardEl.innerHTML='<div class="waiting-state"><h3>Nice work! 🎉</h3><p>'+waiting.length+' card'+(waiting.length>1?'s':'')+' coming back for another round.</p><div class="clock" id="waitClock">'+fmtClock(nextWaitMs())+'</div><p>until the next one</p>'+emptyExtraHtml()+'</div>';
+        backBtnsRow.style.display='none';
+        mcqWrapEl.style.display='none';
+        return;
+      }
+      if(!item){
+        cardEl.innerHTML=(listLabel==='due'&&!activeFilters())
+          ?'<div class="empty-state"><div class="goal-big">✅</div><h3>All reviews done</h3><p>'+DAILY.done+' cards today.</p>'+emptyExtraHtml()+'</div>'
+          :'<div class="empty-state"><h3>No cards</h3><p>'+(activeFilters()?'Clear filters or reload.':'Nothing due right now. Try “Study ALL cards” in More.')+'</p></div>';
+        backBtnsRow.style.display='none';
+        mcqWrapEl.style.display='none';
+        return;
+      }
+      cardEl.innerHTML=renderItem(item);
+      showBackBtn.style.display=''; hideBackBtn.style.display='none';
+      voiceResultEl.style.display='none';
+      voiceResultEl.innerHTML='';
+      if(blitzMode||hardBlitzMode||ultimateBlitzMode) loadMCQForCurrent(); else mcqWrapEl.style.display='none';
+    }catch(e){ cardEl.textContent='Error: '+(e&&e.message?e.message:e); }
+  }
+
+  /* Tap a red / blue / green bubble: review every card whose LAST grade was that colour
+     (saved in the Sheet), the ones you pressed it on most often first. Tap the same bubble again to go back. */
+  var MODE_NAMES={again:'Again',good:'Good',easy:'Easy','new':'New'};
+  function colourOf(it){
+    var h=it&&it.hist, l=h?h.last:'';
+    if(l==='again'||l==='good'||l==='easy') return l;
+    return (h&&((h.a||0)+(h.g||0)+(h.e||0))>0)?'good':'new';
+  }
+  function setModeUI(kind){
+    ['again','good','easy','new'].forEach(function(k){ var el=document.getElementById('s'+k.charAt(0).toUpperCase()+k.slice(1)); if(el) el.classList.toggle('active',k===kind); });
+  }
+  function loadByLast(kind){
+    if(isLoading) return;
+    isLoading=true; setStatus('loading…'); listLabel='last-'+kind; setModeUI(kind);
+    var key={again:'a',good:'g',easy:'e'}[kind]||'';
+    fetchWithTimeout(base+'?all=1&limit='+ALL_LIMIT,20000)
+      .then(function(resp){ if(!resp.ok) throw new Error('HTTP '+resp.status); return resp.json(); })
+      .then(function(data){
+        if(!data||!data.ok) throw new Error('API error');
+        queueAll=(data.all||[]).filter(function(it){ return colourOf(it)===kind; });
+        if(key) queueAll.sort(function(a,b){ return (b.hist[key]||0)-(a.hist[key]||0); });
+        waiting=[]; idx=0; challengeMode=false;
+        applyFilters(); totalAtStart=queue.length; updateBlitzProgress();
+        if(!queue.length) cardEl.innerHTML='<div class="empty-state"><h3>No '+MODE_NAMES[kind]+' cards</h3><p>Tap the bubble again to go back to your cards.</p></div>';
+      })
+      .catch(function(e){ setStatus('error'); cardEl.textContent='Error: '+(e&&e.message?e.message:e); })
+      .finally(function(){ isLoading=false; });
+  }
+  ['again','good','easy','new'].forEach(function(k){
+    var el=document.getElementById('s'+k.charAt(0).toUpperCase()+k.slice(1));
+    if(el) el.addEventListener('click',function(){ if(listLabel==='last-'+k) loadDue(); else loadByLast(k); });
+  });
+
+  function loadDue(){
+    if(isLoading) return;
+    isLoading=true; setStatus('loading…'); listLabel='due'; setModeUI(null);
+    fetchWithTimeout(base+'?due=1&limit='+DUE_LIMIT,20000)
+      .then(function(resp){ if(!resp.ok) throw new Error('HTTP '+resp.status); return resp.json(); })
+      .then(function(data){
+        if(!data||!data.ok) throw new Error('API error');
+        queueAll=(data.due||[]).slice().sort(function(a,b){ var A=a.dueISO?Date.parse(a.dueISO):NaN, B=b.dueISO?Date.parse(b.dueISO):NaN; A=isNaN(A)?Infinity:A; B=isNaN(B)?Infinity:B; return A-B; }); idx=0; challengeMode=false;
+        // Restored from the server: today's red/blue/green counts and the cards coming back soon
+        // Bubbles = how many cards are currently red / blue / green (their last grade, saved in the Sheet)
+        var t=data.lastCounts||{}; stats={again:Number(t.again)||0,good:Number(t.good)||0,easy:Number(t.easy)||0,new:Number(t['new'])||0}; sessionDone=0; updateStats();
+        if(data.goals) GOALS=data.goals;
+        var dd=data.daily||{}; DAILY={done:Number(dd.done)||0,newDone:Number(dd.newDone)||0};
+        goalCelebrated=DAILY.done>=GOALS.dailyGoal; doneForToday=false;
+        dueNowCount=queueAll.length; updateDeckInfo();
+        var revs=queueAll.filter(function(it){ return colourOf(it)!=='new'; }), news=queueAll.filter(function(it){ return colourOf(it)==='new'; });
+        var allow=Math.max(0,GOALS.newPerDay-DAILY.newDone);
+        if(revs.length>=Math.max(0,GOALS.dailyGoal-DAILY.done)) allow=0;   // enough reviews to fill today's goal: no new cards (you can still add +10 at the end)
+        queueAll=revs.concat(news.slice(0,allow)); newPool=news.slice(allow);
+        waiting=(data.soon||[]).map(function(it){ return {item:it,at:Date.parse(it.dueISO)||Date.now()}; });
+        applyFilters(); totalAtStart=queue.length; updateBlitzProgress();
+      })
+      .catch(function(e){ setStatus('error'); cardEl.textContent='Error: '+(e&&e.message?e.message:e); })
+      .finally(function(){ isLoading=false; });
+  }
+  function loadAll(){
+    if(isLoading) return;
+    isLoading=true; setStatus('loading…'); listLabel='all'; setModeUI(null);
+    fetchWithTimeout(base+'?all=1&limit='+ALL_LIMIT,20000)
+      .then(function(resp){ if(!resp.ok) throw new Error('HTTP '+resp.status); return resp.json(); })
+      .then(function(data){
+        if(!data||!data.ok) throw new Error('API error');
+        queueAll=data.all||[]; idx=0; challengeMode=false;
+        applyFilters(); totalAtStart=queue.length; updateBlitzProgress();
+      })
+      .catch(function(e){ setStatus('error'); cardEl.textContent='Error: '+(e&&e.message?e.message:e); })
+      .finally(function(){ isLoading=false; });
+  }
+  function loadChallenge(){
+    if(isLoading) return;
+    var proposed=prompt('Challenge: how many random cards?','10');
+    if(proposed===null) return;
+    var n=Math.max(1,Math.min(parseInt(proposed||'10',10)||10,100));
+    isLoading=true; setStatus('loading…'); listLabel='challenge'; setModeUI(null);
+    fetchWithTimeout(base+'?challenge=1&n='+encodeURIComponent(n),20000)
+      .then(function(resp){ if(!resp.ok) throw new Error('HTTP '+resp.status); return resp.json(); })
+      .then(function(data){
+        var arr=data&&data.challenge?data.challenge:[];
+        queueAll=arr.slice(); waiting=[];
+        idx=0; challengeMode=true;
+        applyFilters(); totalAtStart=queue.length; updateBlitzProgress();
+      })
+      .catch(function(e){ setStatus('error'); cardEl.textContent='Error: '+(e&&e.message?e.message:e); })
+      .finally(function(){ isLoading=false; });
+  }
+
+  function grade(type){
+    var item=queue[idx]; if(!item) return;
+    if(!challengeMode&&(type==='again'||type==='good'||type==='easy')){   // challenge grades aren't saved, so they don't move the bubbles
+      var prev=colourOf(item);   // the card moves from its current colour (or NEW) to the colour of this grade
+      if(prev!==type){ stats[prev]=Math.max(0,(stats[prev]||0)-1); stats[type]=(stats[type]||0)+1; }
+      sessionDone++; DAILY.done++; if(prev==='new') DAILY.newDone++;
+      updateStats(type); updateDeckInfo();
+      if(!goalCelebrated&&DAILY.done>=GOALS.dailyGoal){ goalCelebrated=true; setTimeout(celebrateGoal,450); }
+    }
+    if(!challengeMode&&(type==='again'||type==='good'||type==='easy')){
+      var h=item.hist||{a:0,g:0,e:0}; item.hist={a:(h.a||0)+(type==='again'?1:0),g:(h.g||0)+(type==='good'?1:0),e:(h.e||0)+(type==='easy'?1:0),last:type};
+    }
+    if(challengeMode){
+      queue.splice(idx,1);
+      if(idx>=queue.length) idx=queue.length-1;
+      if(idx<0) idx=0;
+      show(); updateProgress(); return;
+    }
+    var body='front='+encodeURIComponent(item.front)+'&grade='+encodeURIComponent(type);
+    postWithTimeout(base,body,12000).catch(function(){}).finally(function(){
+      var removedFront=item.front;
+      queue.splice(idx,1);
+      var fullIdx=queueAll.findIndex(function(x){return String(x.front||'')===String(removedFront||'');});
+      if(fullIdx>=0) queueAll.splice(fullIdx,1);
+      if(INTERVALS[type]<=IN_SESSION_MAX_MIN) waiting.push({item:item,at:Date.now()+INTERVALS[type]*60000});
+      if(idx>=queue.length) idx=queue.length-1;
+      if(idx<0) idx=0;
+      releaseDueCards(idx);
+      totalAtStart=Math.max(totalAtStart,queue.length);
+      show(); updateProgress();
+    });
+  }
+
+  function updateFrontEverywhere(oldF,newF){
+    queueAll.forEach(function(it){ if(String(it.front||'')===String(oldF||'')) it.front=newF; });
+    queue.forEach(function(it){ if(String(it.front||'')===String(oldF||'')) it.front=newF; });
+  }
+  function editFront(){
+    var it=queue[idx]; if(!it) return;
+    var nf=prompt('Edit front:',it.front||''); if(nf===null) return;
+    nf=String(nf).trim(); if(!nf) return;
+    setStatus('saving…');
+    var body='action=edit&front='+encodeURIComponent(it.front)+'&new_front='+encodeURIComponent(nf);
+    postWithTimeout(base,body,15000).then(r=>r.json()).then(function(j){
+      if(j&&j.ok){ updateFrontEverywhere(it.front,nf); show(); } else alert('Edit failed');
+    }).catch(function(){ alert('Network error'); }).finally(function(){ updateProgress(); });
+  }
+  function editBack(){
+    var it=queue[idx]; if(!it) return;
+    var nb=prompt('Edit back:',it.back||''); if(nb===null) return;
+    nb=String(nb).trim();
+    setStatus('saving…');
+    var body='action=edit_back&front='+encodeURIComponent(it.front)+'&new_back='+encodeURIComponent(nb);
+    postWithTimeout(base,body,15000).then(r=>r.json()).then(function(j){
+      if(j&&j.ok){ it.back=nb; show(); } else alert('Edit back failed');
+    }).catch(function(){ alert('Network error'); }).finally(function(){ updateProgress(); });
+  }
+  function canonPick(input,list){ var v=String(input||'').trim().toLowerCase(); for(var i=0;i<list.length;i++){ if(list[i].toLowerCase()===v) return list[i]; } for(var k=0;k<list.length;k++){ if(v&&list[k].toLowerCase().indexOf(v)===0) return list[k]; } return ''; }
+  function editCats(){
+    var it=queue[idx]; if(!it) return;
+    var domNames=DOMAINS.map(function(d){ return d[0]; });
+    var c1=prompt('Type — one of:\n'+TYPE_CATS.join(', '),cardType(it)); if(c1===null) return;
+    var t=canonPick(c1,TYPE_CATS); if(!t){ alert('Unknown type: '+c1); return; }
+    var c2=prompt('Domain — one of:\n'+domNames.join(', '),cardDomain(it)); if(c2===null) return;
+    var d=canonPick(c2,domNames); if(!d){ alert('Unknown domain: '+c2); return; }
+    setStatus('saving…');
+    var body='action=edit_cats&front='+encodeURIComponent(it.front)+'&cat1='+encodeURIComponent(t)+'&cat2='+encodeURIComponent(d);
+    postWithTimeout(base,body,15000).then(r=>r.json()).then(function(j){
+      if(j&&j.ok){ it.cat1=t; it.cat2=d; show(); } else alert('Edit cats failed');
+    }).catch(function(){ alert('Network error'); }).finally(function(){ updateProgress(); });
+  }
+  function deleteCurrent(){
+    var it=queue[idx]; if(!it) return;
+    if(!confirm('Delete this card?\n\n'+(it.front||''))) return;
+    setStatus('deleting…');
+    var body='action=delete&front='+encodeURIComponent(it.front);
+    postWithTimeout(base,body,15000).then(r=>r.json()).then(function(j){
+      if(j&&j.ok){
+        var oldF=it.front;
+        queue.splice(idx,1);
+        var k=queueAll.findIndex(function(x){return String(x.front||'')===String(oldF||'');});
+        if(k>=0) queueAll.splice(k,1);
+        if(idx>=queue.length) idx=queue.length-1;
+        if(idx<0) idx=0;
+        show();
+      } else alert('Delete failed');
+    }).catch(function(){ alert('Network error'); }).finally(function(){ updateProgress(); });
+  }
+  function speakCurrent(){ try{ var it=queue[idx]; if(!it) return; var u=new SpeechSynthesisUtterance(); u.text=[String(it.front||'').trim(),parseBack(it.back).example].filter(Boolean).join('. '); window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(_){} }
+  function toggleVoiceAnswer(){ alert('Voice-answer grading not enabled yet.'); }
+
+  /* ===== Filters ===== */
+  function populateFilters(){
+    typeFilterEl.innerHTML='<option value="">All types</option>';
+    TYPE_CATS.forEach(function(c){ var opt=document.createElement('option'); opt.value=c; opt.textContent=c.charAt(0)+c.slice(1).toLowerCase(); typeFilterEl.appendChild(opt); });
+    topicFilterEl.innerHTML='<option value="">All domains</option>';
+    DOMAINS.forEach(function(d){ var opt=document.createElement('option'); opt.value=d[0]; opt.textContent=d[1]+' '+d[0]; topicFilterEl.appendChild(opt); });
+  }
+  function activeFilters(){ var hasType=!!(typeFilterEl&&typeFilterEl.value); var hasTopic=!!(topicFilterEl&&topicFilterEl.value); var q=(searchEl&&searchEl.value)?searchEl.value.trim():''; return hasType||hasTopic||!!q; }
+  function applyFilters(){
+    var selectedType=typeFilterEl?String(typeFilterEl.value||''):'';
+    var selectedTopic=topicFilterEl?String(topicFilterEl.value||''):'';
+    var q=searchEl?String(searchEl.value||'').toLowerCase().trim():'';
+    queue=queueAll.filter(function(it){
+      var textOK=!q||(String(it.front||'').toLowerCase().indexOf(q)>=0)||(String(it.back||'').toLowerCase().indexOf(q)>=0);
+      var typeOK=!selectedType||cardType(it)===selectedType;
+      var topicOK=!selectedTopic||cardDomain(it)===selectedTopic;
+      return textOK&&typeOK&&topicOK;
+    });
+    idx=0;
+    show(); updateProgress();
+  }
+  function clearFilters(){ typeFilterEl.value=''; topicFilterEl.value=''; searchEl.value=''; applyFilters(); }
+
+  /* ===== Modals / drawers ===== */
+  var addModal,revealModal,drawerBackdrop,modesDrawer,moreDrawer,cardMenu;
+  function openAdd(){ addModal.classList.add('open'); document.getElementById('frontInput').focus(); }
+  function closeAdd(){ addModal.classList.remove('open'); }
+  function closeReveal(){ revealModal.classList.remove('open'); }
+  function setTab(name){ document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active',x.getAttribute('data-tab')===name); }); }
+  function openDrawer(d){ closeAllDrawers(); d.classList.add('open'); drawerBackdrop.classList.add('open'); }
+  function closeAllDrawers(){ modesDrawer.classList.remove('open'); moreDrawer.classList.remove('open'); var cf=document.getElementById('collFilterDrawer'); if(cf) cf.classList.remove('open'); drawerBackdrop.classList.remove('open'); }
+
+  var revealItem=null, revealBack=false;
+  function drawReveal(){ document.getElementById('revealCardSvg').innerHTML='<div class="flipbox flip">'+renderCardSVG(revealItem,revealBack?'back':'front')+'</div>'; }
+  function revealCardUI(item){
+    revealItem=item; revealBack=false; drawReveal();
+    document.querySelector('#revealModal .reveal-hint').style.display=(item.back?'':'none');
+    revealModal.classList.add('open');
+  }
+  function saveNewCard(){
+    var f=String(document.getElementById('frontInput').value||'').trim();
+    var b=String(document.getElementById('backInput').value||'').trim();
+    if(!f){ alert('Please enter a front.'); return; }
+    var btn=document.getElementById('addSave');
+    btn.disabled=true; btn.textContent=b?'Saving…':'✨ AI is writing the back…';
+    var body=(b?'':'action=add_with_back&')+'front='+encodeURIComponent(f)+(b?('&back='+encodeURIComponent(b)):'')+'&pretty=0';
+    postWithTimeout(base,body,60000).then(r=>r.json()).then(function(j){
+      if(j&&j.ok){
+        document.getElementById('frontInput').value='';
+        document.getElementById('backInput').value='';
+        var sc=j.scores||{};
+        var item={front:f,back:(j.added&&j.added.back)||j.back||b||'',cefrLevel:sc.cefrLevel,cefrScore:sc.cefrScore,rarityLabel:sc.rarityLabel,rarityScore:sc.rarityScore,cat1:j.cat1||'',cat2:j.cat2||'',dueISO:null,hist:{a:0,g:0,e:0,last:''}};
+        closeAdd(); revealCardUI(item);
+        stats['new']=(stats['new']||0)+1; updateStats('new'); updateDeckInfo(); COLL.data=null;   // a new card goes into the grey NEW bubble
+        var fitsList=(listLabel==='due'||listLabel==='all'||listLabel==='last-new');   // don't drop it into a red/blue/green list
+        if(!challengeMode&&fitsList){ queueAll.push(item); if(!activeFilters()) queue.push(item); if(!queue[idx]) idx=Math.max(0,queue.length-1); if(queue.length===1) show(); updateProgress(); }
+        if(!b&&!item.back) alert('Card saved, but the AI could not write the back. You can add it with ⋯ → Edit Back.');
+      } else alert('Failed to save.');
+    }).catch(function(e){ console.error(e); alert('Network error. The card may still have been saved — check before adding it again.'); })
+      .finally(function(){ btn.disabled=false; btn.textContent='Save & Reveal'; });
+  }
+
+  /* ===== Blitz ===== */
+  function setBlitzBtn(id,label,active){
+    var btn=document.getElementById(id);
+    btn.innerHTML=label+' <span class="state">'+(active?'ON':'Off')+'</span>';
+    btn.classList.toggle('active',active);
+  }
+  function applyBlitzUi(){
+    document.body.classList.toggle('blitz-on',(blitzMode||hardBlitzMode||ultimateBlitzMode));
+    document.body.classList.toggle('hard-blitz-on',hardBlitzMode);
+    document.body.classList.toggle('ultimate-blitz-on',ultimateBlitzMode);
+    setBlitzBtn('blitzBtn','⚡ Blitz',blitzMode);
+    setBlitzBtn('hardBlitzBtn','🔥 Hard Blitz',hardBlitzMode);
+    setBlitzBtn('ultimateBlitzBtn','💎 Ultimate Blitz',ultimateBlitzMode);
+    if(blitzMode||hardBlitzMode||ultimateBlitzMode) loadMCQForCurrent(); else mcqWrapEl.style.display='none';
+  }
+
+  function _lc(s){ return String(s||'').toLowerCase().trim(); }
+  function _shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  function _uniqKeep(arr){ const seen=new Set(); return arr.filter(x=>{ const k=_lc(x); if(seen.has(k)) return false; seen.add(k); return true; }); }
+  function stripPunct(s){ return String(s||'').replace(/^[“"']+|[”"']+$/g,'').replace(/[.,!?…:;]+/g,' ').replace(/\s+/g,' ').trim(); }
+  function firstWord(expr){ const t=stripPunct(expr); const m=t.match(/^\S+/); return m?m[0].toLowerCase():''; }
+  function pronounKey(expr){ const w=firstWord(expr); if(/^i('m)?$/i.test(w)) return 'i'; if(/^you('re)?$/i.test(w)) return 'you'; if(/^he('s)?$/i.test(w)) return 'he'; if(/^she('s)?$/i.test(w)) return 'she'; if(/^it('s)?$/i.test(w)) return 'it'; if(/^we('re)?$/i.test(w)) return 'we'; if(/^they('re)?$/i.test(w)) return 'they'; return w||''; }
+  function tokenSet(str){ const t=stripPunct(str).toLowerCase(); if(!t) return new Set(); return new Set(t.split(/\s+/).filter(Boolean)); }
+  function jaccardSim(a,b){ const A=tokenSet(a),B=tokenSet(b); if(!A.size&&!B.size) return 1; if(!A.size||!B.size) return 0; let inter=0; A.forEach(t=>{if(B.has(t)) inter++;}); const union=A.size+B.size-inter; return union?(inter/union):0; }
+  function pickDeckDistractors(it,maxCount){
+    const correctFront=String(it.front||'').trim(); const correctBack=String(it.back||'').trim();
+    const corrPronoun=pronounKey(correctFront); const corrLen=stripPunct(correctFront).length||1;
+    const candidates=[];
+    queueAll.forEach(function(other){
+      if(!other||other===it) return;
+      const f=String(other.front||'').trim(); if(!f) return;
+      if(pronounKey(f)!==corrPronoun) return;
+      if(_lc(f)===_lc(correctFront)) return;
+      const b=String(other.back||'').trim(); const len=stripPunct(f).length||1;
+      const lenRatio=len/corrLen; if(lenRatio<0.5||lenRatio>1.8) return;
+      const simFront=jaccardSim(correctFront,f); if(simFront>=0.6) return;
+      if(correctBack&&b){ const simBack=jaccardSim(correctBack,b); if(simBack>=0.5) return; }
+      candidates.push({front:f,lenDiff:Math.abs(len-corrLen),simFront:simFront});
+    });
+    if(!candidates.length) return [];
+    candidates.sort(function(a,b){ if(a.lenDiff!==b.lenDiff) return a.lenDiff-b.lenDiff; if(a.simFront!==b.simFront) return a.simFront-b.simFront; return 0; });
+    const top=candidates.slice(0,Math.max(maxCount*3,maxCount+3));
+    _shuffle(top);
+    const picked=[]; const used=new Set();
+    for(let i=0;i<top.length&&picked.length<maxCount;i++){ const cand=top[i]; const k=_lc(cand.front); if(used.has(k)) continue; used.add(k); picked.push(cand.front); }
+    return picked;
+  }
+  const GENERIC_DISTRACTOR_MAP={you:["You missed the point","You know how this goes","You might be overreacting"],we:["We missed the point","We know how this goes","We might be overreacting"],they:["They missed the point","They know how this goes","They might be overreacting"],he:["He missed the point","He knows how this goes","He might be overreacting"],she:["She missed the point","She knows how this goes","She might be overreacting"],it:["It missed the mark","It is beside the point","It might be over the top"],i:["I missed the point","I know how this goes","I might be overreacting"]};
+  function genericDistractorsForPronoun(key){ const k=String(key||'').toLowerCase(); const arr=GENERIC_DISTRACTOR_MAP[k]||["This misses the point","This might be over the top","This is beside the point"]; return arr.slice(); }
+  function buildDeckMcq(it){
+    const frontRaw=String(it.front||'').trim(); if(!frontRaw) return null;
+    const correct=frontRaw;
+    const pb=parseBack(it.back);
+    const meaning=(pb.meaning?oneSentence(pb.meaning):oneSentence(it.back||'')).replace(/^\-+\s*/,'').trim();
+    const pronKey=pronounKey(correct);
+    let foils=pickDeckDistractors(it,3);
+    if(foils.length<3){
+      const gen=genericDistractorsForPronoun(pronKey);
+      _shuffle(gen);
+      for(let i=0;i<gen.length&&foils.length<3;i++){ if(_lc(gen[i])===_lc(correct)) continue; if(foils.some(f=>_lc(f)===_lc(gen[i]))) continue; foils.push(gen[i]); }
+    }
+    if(!foils.length) return null;
+    let choices=_uniqKeep([correct].concat(foils)).slice(0,4);
+    while(choices.length<4){ choices.push("I have no idea"); choices=_uniqKeep(choices); if(choices.length>=4) break; choices.push("None of these"); choices=_uniqKeep(choices); }
+    _shuffle(choices);
+    let answer=choices.findIndex(c=>_lc(c)===_lc(correct));
+    if(answer===-1){ choices[0]=correct; _shuffle(choices); answer=choices.findIndex(c=>_lc(c)===_lc(correct)); if(answer===-1) answer=0; }
+    const q=meaning?'Which expression matches this meaning: '+meaning:'Which expression matches the meaning?';
+    return {question:q,choices:choices,answer:answer};
+  }
+  function loadMCQForCurrent(){
+    var it=queue[idx]; if(!it||!it.front){ mcqWrapEl.style.display='none'; return; }
+    var keyStr=mcqKey(it);
+    if(mcqCache[keyStr]){ renderMCQ(mcqCache[keyStr]); return; }
+    const mcq=buildDeckMcq(it); if(!mcq){ mcqWrapEl.style.display='none'; return; }
+    mcqCache[keyStr]=mcq; renderMCQ(mcq);
+  }
+
+  /* ===== Boot ===== */
+  document.addEventListener('DOMContentLoaded',function(){
+    cardEl=document.getElementById('card');
+    backBtnsRow=document.getElementById('backButtons');
+    showBackBtn=document.getElementById('showBackBtn'); hideBackBtn=document.getElementById('hideBackBtn');
+    speakBtn=document.getElementById('speakBtn'); voiceBtn=document.getElementById('voiceBtn');
+    voiceResultEl=document.getElementById('voiceResult');
+    typeFilterEl=document.getElementById('typeFilter'); topicFilterEl=document.getElementById('topicFilter'); searchEl=document.getElementById('searchBox');
+    mcqWrapEl=document.getElementById('mcqWrap'); mcqQEl=document.getElementById('mcqQ'); mcqRowEl=document.getElementById('mcqRow'); mcqBarEl=document.getElementById('mcqBar');
+    addModal=document.getElementById('addModal'); revealModal=document.getElementById('revealModal');
+    drawerBackdrop=document.getElementById('drawerBackdrop');
+    modesDrawer=document.getElementById('modesDrawer'); moreDrawer=document.getElementById('moreDrawer');
+    cardMenu=document.getElementById('cardMenu');
+
+    populateFilters();
+    typeFilterEl.addEventListener('change',applyFilters);
+    topicFilterEl.addEventListener('change',applyFilters);
+    searchEl.addEventListener('input',applyFilters);
+    document.getElementById('clearFiltersBtn').addEventListener('click',clearFilters);
+
+    ['ivAgainU','ivGoodU','ivEasyU'].forEach(function(id){
+      var s=document.getElementById(id);
+      UNITS.forEach(function(u){ var o=document.createElement('option'); o.value=String(u[1]); o.textContent=u[0]; s.appendChild(o); });
+    });
+    applyIntervalsUi();
+    document.getElementById('ivSave').onclick=function(){ saveIntervals(false); };
+    document.getElementById('ivReset').onclick=function(){ saveIntervals(true); };
+    document.getElementById('reloadBtn').onclick=function(){ closeAllDrawers(); loadDue(); };
+    document.getElementById('modesBtn').onclick=function(){ closeAllDrawers(); openDrawer(modesDrawer); };
+    document.getElementById('challengeBtn').onclick=function(){ closeAllDrawers(); loadChallenge(); };
+
+    document.getElementById('blitzBtn').onclick=function(){ blitzMode=!blitzMode; if(!blitzMode){hardBlitzMode=false;ultimateBlitzMode=false;} applyBlitzUi(); };
+    document.getElementById('hardBlitzBtn').onclick=function(){ hardBlitzMode=!hardBlitzMode; if(hardBlitzMode){blitzMode=true;ultimateBlitzMode=false;} applyBlitzUi(); };
+    document.getElementById('ultimateBlitzBtn').onclick=function(){ ultimateBlitzMode=!ultimateBlitzMode; if(ultimateBlitzMode){blitzMode=true;hardBlitzMode=false;} applyBlitzUi(); };
+
+    document.getElementById('againBtn').onclick=function(){ grade('again'); };
+    document.getElementById('goodBtn').onclick=function(){ grade('good'); };
+    document.getElementById('easyBtn').onclick=function(){ grade('easy'); };
+
+    cardEl.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.flipbox')) flipFromTap(); });
+    initSwipe();
+    cardEl.addEventListener('click',function(e){
+      if(e.target.id==='moreNewBtn') addNewCards(10);
+      if(e.target.id==='keepGoingBtn'){ doneForToday=false; show(); updateProgress(); }
+    });
+    document.getElementById('goalGo').addEventListener('click',function(){ document.getElementById('goalModal').classList.remove('open'); });
+    document.getElementById('goalStop').addEventListener('click',function(){ document.getElementById('goalModal').classList.remove('open'); doneForToday=true; show(); });
+    document.getElementById('goalSave').onclick=function(){ saveGoals(false); };
+    document.getElementById('goalReset').onclick=function(){ saveGoals(true); };
+    document.getElementById('status').addEventListener('click',function(){
+      if(isBrowse()) loadDue();
+    });
+    initCollection();
+    initCollView();
+    initMovie();
+    document.getElementById('revealCardSvg').addEventListener('click',function(){ if(revealItem&&revealItem.back){ revealBack=!revealBack; drawReveal(); } });
+    showBackBtn.addEventListener('click',function(){ toggleBack(true); });
+    hideBackBtn.addEventListener('click',function(){ toggleBack(false); });
+    speakBtn.addEventListener('click',speakCurrent);
+    voiceBtn.addEventListener('click',toggleVoiceAnswer);
+
+    document.getElementById('cardMenuBtn').addEventListener('click',function(e){ e.stopPropagation(); cardMenu.classList.toggle('open'); });
+    cardMenu.addEventListener('click',function(e){
+      var action=e.target.getAttribute('data-action');
+      if(!action) return;
+      cardMenu.classList.remove('open');
+      if(action==='editFront') editFront();
+      else if(action==='editBack') editBack();
+      else if(action==='editCats') editCats();
+      else if(action==='delete') deleteCurrent();
+    });
+    document.addEventListener('click',function(e){ if(!cardMenu.contains(e.target)&&e.target.id!=='cardMenuBtn') cardMenu.classList.remove('open'); });
+
+    document.querySelectorAll('.tab').forEach(function(tab){
+      tab.addEventListener('click',function(){
+        var t=tab.getAttribute('data-tab');
+        if(t==='new'){ openAdd(); return; }
+        document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+        if(t==='study'){ tab.classList.add('active'); closeAllDrawers(); closeAdd(); collClose(); if(isBrowse()) loadDue(); }
+        else if(t==='collection'){ tab.classList.add('active'); closeAllDrawers(); collOpen(); }
+        else if(t==='more'){ tab.classList.add('active'); openDrawer(moreDrawer); }
+      });
+    });
+    drawerBackdrop.addEventListener('click',function(){
+      closeAllDrawers();
+      document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('active'); });
+      document.querySelector('.tab[data-tab="'+(collIsOpen()?'collection':'study')+'"]').classList.add('active');
+    });
+
+    document.getElementById('addCancel').addEventListener('click',closeAdd);
+    document.getElementById('addSave').addEventListener('click',saveNewCard);
+    document.getElementById('revealClose').addEventListener('click',closeReveal);
+    addModal.addEventListener('click',function(e){ if(e.target===addModal) closeAdd(); });
+    revealModal.addEventListener('click',function(e){ if(e.target===revealModal) closeReveal(); });
+
+    // Title sizing is measured with the card font, so redraw once it has loaded.
+    if(document.fonts&&document.fonts.load){
+      Promise.all([document.fonts.load("800 100px 'Barlow Semi Condensed'"),document.fonts.load("600 100px 'Barlow Semi Condensed'"),document.fonts.load("italic 600 100px 'Barlow Semi Condensed'"),document.fonts.load("800 100px 'Barlow'")])
+        .then(function(){ if(queue[idx]){ var wasBack=backShown; show(); if(wasBack) toggleBack(true); } }).catch(function(){});
+    }
+
+    updateStats();
+    setStatus('loading…');
+    loadDue();
+    setInterval(tickRelearn,1000);
+    loadIntervals();
+  });
+</script>
+</body>
+</html>
