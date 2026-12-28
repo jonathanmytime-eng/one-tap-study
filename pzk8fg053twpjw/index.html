@@ -82,7 +82,27 @@
   .va-gauge{flex:1;height:8px;border-radius:4px;background:#1e293b;overflow:hidden}
   .va-gauge i{display:block;height:100%;border-radius:4px;transition:width .6s ease}
   .va-pct{font-size:19px;font-weight:900;color:#e2e8f0;min-width:52px;text-align:right}
-  .va-why{margin-top:5px;color:#cbd5e1;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .va-why{margin-top:5px;color:#cbd5e1;font-size:13.5px;line-height:1.35}
+  .va{max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .va-row{display:flex;gap:8px;margin-top:6px;font-size:14px;line-height:1.35}
+  .va-k{flex:0 0 68px;color:#64748b;font-weight:800;font-size:11px;letter-spacing:.8px;text-transform:uppercase;padding-top:2px}
+  .va-said{color:#e2e8f0;font-weight:700}
+  .va-ans{color:#86efac;font-weight:800}
+  .va-coach{color:#cbd5e1}
+  .rc{position:fixed;inset:0;z-index:80;background:#0b1220;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + var(--safe-t)) 18px calc(24px + var(--safe-b));display:none}
+  .rc.on{display:block;animation:vaIn .25s ease}
+  .rc h2{margin:0;font-size:24px;font-weight:900;color:#f8fafc}
+  .rc-sub{color:#94a3b8;font-weight:700;margin:4px 0 14px}
+  .rc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+  .rc-stat{background:#111a2e;border:1px solid #1f2a44;border-radius:14px;padding:10px;text-align:center}
+  .rc-stat b{display:block;font-size:24px;font-weight:900}.rc-stat span{color:#94a3b8;font-size:12px;font-weight:800}
+  .rc-h{color:#94a3b8;font-size:12px;font-weight:900;letter-spacing:1.5px;margin:6px 0 8px}
+  .rc-item{background:#111a2e;border:1px solid #1f2a44;border-left:4px solid #ef4444;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .rc-item.close{border-left-color:#facc15}
+  .rc-front{display:flex;justify-content:space-between;gap:8px;font-size:17px;font-weight:900;color:#f8fafc;margin-bottom:2px}
+  .rc-front em{font-style:normal;font-size:13px;color:#94a3b8;white-space:nowrap}
+  .rc-ok{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}.rc-ok span{background:#052e1a;border:1px solid #166534;color:#86efac;border-radius:999px;padding:5px 10px;font-size:13px;font-weight:800}
+  .rc-done{display:block;width:100%;padding:15px;border:none;border-radius:16px;background:#f8fafc;color:#0f172a;font-weight:900;font-size:17px;margin-top:8px}
   .va-why b{color:#fff;font-weight:800}
   .va-msg{color:#cbd5e1;font-size:14px;font-weight:700;line-height:1.4;padding-top:6px}
   #voiceBtn.wait{opacity:.7}
@@ -99,8 +119,8 @@
   .hf-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hf-lvl{display:flex;align-items:center;gap:3px;height:22px}.hf-lvl i{width:4px;height:4px;border-radius:2px;background:#4ade80;transition:height .08s}
   .hf-pause{flex:0 0 auto;padding:14px 18px;border-radius:14px;border:none;background:#f8fafc;color:#0f172a;font-weight:900;font-size:16px}
-  .va-on .svgwrap{max-width:max(250px,calc((100vh - 405px - var(--safe-t) - var(--safe-b)) * .712))}
-  @supports (height:100dvh){ .va-on .svgwrap{max-width:max(250px,calc((100dvh - 405px - var(--safe-t) - var(--safe-b)) * .712))} }
+  .va-on .svgwrap{max-width:max(230px,calc((100vh - 470px - var(--safe-t) - var(--safe-b)) * .712))}
+  @supports (height:100dvh){ .va-on .svgwrap{max-width:max(230px,calc((100dvh - 470px - var(--safe-t) - var(--safe-b)) * .712))} }
   .grade-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-radius:16px;border:none;color:white;transition:transform .08s ease,box-shadow .08s ease;min-height:68px}
   .grade-btn .label{font-size:17px;font-weight:800;letter-spacing:.5px}
   .grade-btn .hint{font-size:11px;opacity:.85;margin-top:3px;font-weight:600}
@@ -2050,7 +2070,7 @@
      Tap 🎤 once and speak: it sends by itself when you stop talking (or tap again; holding works too).
      🎧 Hands-free: the app reads the card, listens, says the verdict, grades and moves on by itself. */
   var VA={rec:null,stream:null,chunks:[],t0:0,shownAt:0,busy:false,toggle:false,raf:0,an:null,ctx:null,src:null,auto:false,heard:false,quietAt:0,onNoVoice:null};
-  var HF={on:false,errs:0,lock:null,tok:0,src:null,tts:{}};
+  var HF={on:false,errs:0,lock:null,tok:0,src:null,tts:{},log:[]};
   try{ VA.lang=localStorage.getItem('otsLang')||'fr'; }catch(e){ VA.lang='fr'; }
   var REVERSE=false; try{ REVERSE=localStorage.getItem('otsReverse')==='1'; }catch(e){}
   function revPrompt(it){ var b=parseBack(it&&it.back); return b.trans||b.meaning||''; }
@@ -2147,8 +2167,12 @@
     var lab={correct:'✅ Correct',close:'🟡 Almost',incorrect:'❌ Not quite'}[v]||'❌ Not quite';
     var col={correct:'#22c55e',close:'#facc15',incorrect:'#ef4444'}[v]||'#ef4444';
     var sug=v==='correct'?((answeredIn<6000&&pct>=95)?'easy':'good'):'again';
+    var coach=j.coach||j.reason||'', ans=vaAnswer(it);
     vaPanel('<div class="va-top"><span class="va-v '+v+'">'+lab+'</span><span class="va-gauge"><i style="width:0;background:'+col+'"></i></span><span class="va-pct">'+pct+'%</span></div>'
-      +'<div class="va-why"><b>“'+cardEsc(j.transcript||'…')+'”</b>'+(j.reason?' — '+cardEsc(j.reason):'')+'</div>');
+      +'<div class="va-row"><span class="va-k">You said</span><span class="va-said">“'+cardEsc(j.transcript||'…')+'”</span></div>'
+      +(v!=='correct'&&ans?'<div class="va-row"><span class="va-k">Answer</span><span class="va-ans">'+cardEsc(ans)+'</span></div>':'')
+      +(coach?'<div class="va-row"><span class="va-k">Coach</span><span class="va-coach">'+cardEsc(coach)+'</span></div>':''));
+    if(HF.on) HF.log.push({front:it.front,v:v,pct:pct,said:j.transcript||'',ans:ans,coach:coach});
     setTimeout(function(){ var g=document.querySelector('#vaPanel .va-gauge i'); if(g) g.style.width=pct+'%'; },30);
     toggleBack(true);
     var b=document.getElementById(sug+'Btn'); if(b) b.classList.add('suggest');
@@ -2189,7 +2213,7 @@
   function hfStart(){
     if(HF.on) return;
     if(!queue[idx]){ alert('No card to review.'); return; }
-    HF.on=true; HF.errs=0; HF.tok++; var tok=HF.tok;
+    HF.on=true; HF.errs=0; HF.tok++; HF.log=[]; var tok=HF.tok;
     document.body.classList.add('hf-on'); hfStatus('🎧','Starting…');
     try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){}   // unlocks speech inside the tap
     try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ HF.lock=l; }).catch(function(){}); }catch(e){}
@@ -2202,6 +2226,23 @@
     vaStopRec(true);
     try{ if(HF.lock) HF.lock.release(); }catch(e){} HF.lock=null;
     document.body.classList.remove('hf-on');
+    if(HF.log.length) hfRecap(HF.log); HF.log=[];
+  }
+  /* end-of-walk recap: what you missed, what you said, the answer and the coach's note */
+  function hfRecap(log){
+    var el=document.getElementById('hfRecap'); if(!el){ el=document.createElement('div'); el.id='hfRecap'; el.className='rc'; document.body.appendChild(el); }
+    var ok=log.filter(function(x){ return x.v==='correct'; }), cl=log.filter(function(x){ return x.v==='close'; }), bad=log.filter(function(x){ return x.v==='incorrect'||x.v==='none'; });
+    var row=function(k,v,cls){ return v?'<div class="va-row"><span class="va-k">'+k+'</span><span class="'+cls+'">'+v+'</span></div>':''; };
+    var item=function(x){ return '<div class="rc-item'+(x.v==='close'?' close':'')+'"><div class="rc-front">'+cardEsc(x.front)+'<em>'+(x.v==='close'?'🟡 '+x.pct+'%':x.v==='none'?'❌ no answer':'❌ '+x.pct+'%')+'</em></div>'
+      +row('You said',x.said?'“'+cardEsc(x.said)+'”':'—','va-said')+row('Answer',cardEsc(x.ans),'va-ans')+row('Coach',cardEsc(x.coach),'va-coach')+'</div>'; };
+    var miss=bad.concat(cl);
+    el.innerHTML='<h2>🚶 Walk recap</h2><div class="rc-sub">'+log.length+' card'+(log.length>1?'s':'')+' reviewed hands-free</div>'
+      +'<div class="rc-stats"><div class="rc-stat"><b style="color:#4ade80">'+ok.length+'</b><span>CORRECT</span></div><div class="rc-stat"><b style="color:#facc15">'+cl.length+'</b><span>ALMOST</span></div><div class="rc-stat"><b style="color:#f87171">'+bad.length+'</b><span>MISSED</span></div></div>'
+      +(miss.length?'<div class="rc-h">TO GO OVER ('+miss.length+')</div>'+miss.map(item).join(''):'<div class="rc-h">NOTHING MISSED — PERFECT WALK 🎉</div>')
+      +(ok.length?'<div class="rc-h">CORRECT</div><div class="rc-ok">'+ok.map(function(x){ return '<span>'+cardEsc(x.front)+'</span>'; }).join('')+'</div>':'')
+      +'<button class="rc-done" id="rcDone">Done</button>';
+    el.classList.add('on'); el.scrollTop=0;
+    document.getElementById('rcDone').onclick=function(){ el.classList.remove('on'); };
   }
   function hfCard(tok){
     if(!hfAlive(tok)) return;
@@ -2219,6 +2260,7 @@
         onNoVoice:function(){ if(hfAlive(tok)) hfNoAnswer(it); }});
     });
   }
+  function vaAnswer(it){ var b=parseBack(it&&it.back); if(REVERSE) return it.front; if(VA.lang==='en'&&b.meaning) return b.meaning; return b.trans||b.meaning||''; }
   function hfAnswerText(it){ var b=parseBack(it.back); if(REVERSE) return {t:it.front,l:'en-US'}; if(VA.lang==='en'&&b.meaning) return {t:b.meaning,l:'en-US'}; return {t:b.trans||b.meaning||'',l:b.trans?'fr-FR':'en-US'}; }
   function hfNext(tok,grade_){
     if(!hfAlive(tok)) return;
@@ -2230,6 +2272,7 @@
   function hfNoAnswer(it){
     var tok=HF.tok; if(!hfAlive(tok)) return;
     toggleBack(true); hfStatus('🔊','No answer — here it is');
+    HF.log.push({front:it.front,v:'none',pct:0,said:'',ans:vaAnswer(it),coach:''});
     var a=hfAnswerText(it), next=function(){ setTimeout(function(){ hfNext(tok,'again'); },600); };
     var ex=parseBack(it.back).example;    // the text is built here: never send a card front with this request (an older server would add it as a card)
     hfTTSText(hfL('No answer. The answer: ','Pas de réponse. La réponse : ')+a.t+'.'+(ex?hfL(' For example: ',' Par exemple : ')+ex:''))
