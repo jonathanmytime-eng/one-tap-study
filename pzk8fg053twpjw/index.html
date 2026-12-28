@@ -69,6 +69,38 @@
   .action-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 
   .grade-buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  #voiceBtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  #voiceBtn.rec{background:linear-gradient(180deg,#f87171,#dc2626);border-color:#fca5a5;box-shadow:0 4px 0 #991b1b;animation:vaPulse 1s ease-in-out infinite}
+  @keyframes vaPulse{50%{box-shadow:0 4px 0 #991b1b,0 0 0 8px rgba(248,113,113,.25)}}
+  .va{display:none;margin:0 0 10px;background:#111a2e;border:1px solid #1f2a44;border-radius:16px;padding:10px 14px;min-height:72px;box-sizing:border-box;animation:vaIn .25s ease}
+  .va.on{display:block}
+  .va-on #backButtons{display:none!important}
+  @keyframes vaIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .va-top{display:flex;align-items:center;gap:10px}
+  .va-v{font-size:19px;font-weight:900;letter-spacing:.3px;white-space:nowrap}
+  .va-v.correct{color:#4ade80}.va-v.close{color:#facc15}.va-v.incorrect{color:#f87171}
+  .va-gauge{flex:1;height:8px;border-radius:4px;background:#1e293b;overflow:hidden}
+  .va-gauge i{display:block;height:100%;border-radius:4px;transition:width .6s ease}
+  .va-pct{font-size:19px;font-weight:900;color:#e2e8f0;min-width:52px;text-align:right}
+  .va-why{margin-top:5px;color:#cbd5e1;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .va-why b{color:#fff;font-weight:800}
+  .va-msg{color:#cbd5e1;font-size:14px;font-weight:700;line-height:1.4;padding-top:6px}
+  #voiceBtn.wait{opacity:.7}
+  .grade-btn.suggest{outline:3px solid #fff;outline-offset:3px;animation:vaSug 1.2s ease-in-out infinite}
+  @keyframes vaSug{50%{outline-color:rgba(255,255,255,.35)}}
+  .hf-btn{font-size:17px}
+  .hf-on .hf-btn{background:#16a34a;border-color:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.25)}
+  .hf-bar{display:none}
+  .hf-on .hf-bar{display:flex;align-items:center;gap:12px;background:#0f1d17;border:1px solid #166534;border-radius:16px;padding:10px 12px;min-height:68px;box-sizing:border-box}
+  .hf-on #backButtons,.hf-on .grade-buttons{display:none!important}
+  .hf-on #cardArea{pointer-events:none}
+  .hf-status{flex:1;display:flex;align-items:center;gap:10px;color:#d1fae5;font-weight:800;font-size:16px;min-width:0}
+  .hf-ico{font-size:24px}
+  .hf-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hf-lvl{display:flex;align-items:center;gap:3px;height:22px}.hf-lvl i{width:4px;height:4px;border-radius:2px;background:#4ade80;transition:height .08s}
+  .hf-pause{flex:0 0 auto;padding:14px 18px;border-radius:14px;border:none;background:#f8fafc;color:#0f172a;font-weight:900;font-size:16px}
+  .va-on .svgwrap{max-width:max(250px,calc((100vh - 405px - var(--safe-t) - var(--safe-b)) * .712))}
+  @supports (height:100dvh){ .va-on .svgwrap{max-width:max(250px,calc((100dvh - 405px - var(--safe-t) - var(--safe-b)) * .712))} }
   .grade-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-radius:16px;border:none;color:white;transition:transform .08s ease,box-shadow .08s ease;min-height:68px}
   .grade-btn .label{font-size:17px;font-weight:800;letter-spacing:.5px}
   .grade-btn .hint{font-size:11px;opacity:.85;margin-top:3px;font-weight:600}
@@ -351,7 +383,7 @@
 
 <header class="app-header">
   <div class="counters" aria-label="Session counters"><span class="cnt again zero" id="sAgain">0</span><span class="cnt good zero" id="sGood">0</span><span class="cnt easy zero" id="sEasy">0</span><span class="cnt new zero" id="sNew">0</span></div>
-  <div class="header-right"><span class="pill back-pill" id="backPill" style="display:none"></span><span class="pill left" id="status">loading…</span><button class="card-menu-btn" id="cardMenuBtn" aria-label="Card actions">⋯</button></div>
+  <div class="header-right"><button class="card-menu-btn hf-btn" id="hfBtn" aria-label="Hands-free">🎧</button><span class="pill back-pill" id="backPill" style="display:none"></span><span class="pill left" id="status">loading…</span><button class="card-menu-btn" id="cardMenuBtn" aria-label="Card actions">⋯</button></div>
   <div class="session-progress"><div id="sessionBar"></div></div>
 </header>
 
@@ -373,12 +405,15 @@
     <div class="mcq-meter"><div class="progress"><div class="bar" id="mcqBar"></div></div></div>
   </div>
 
+  <div class="va" id="vaPanel"></div>
   <div class="action-buttons secondary-actions" id="backButtons" style="display:none;">
     <button class="action-btn back-btn" id="showBackBtn"><span class="ico">👁️</span><span class="label">Show back</span></button>
     <button class="action-btn back-btn" id="hideBackBtn" style="display:none;"><span class="ico">🙈</span><span class="label">Hide back</span></button>
     <button class="action-btn" id="speakBtn"><span class="ico">🔊</span><span class="label">Read</span></button>
     <button class="action-btn" id="voiceBtn"><span class="ico">🎤</span><span class="label">Answer</span></button>
   </div>
+
+  <div class="hf-bar" id="hfBar"><div class="hf-status" id="hfStatus"></div><button class="hf-pause" id="hfPause">⏸ Pause</button></div>
 
   <div class="grade-buttons">
     <button class="grade-btn again" id="againBtn"><span class="label">Again</span><span class="hint" id="hAgain">in 10 min</span></button>
@@ -505,6 +540,7 @@
     <button class="drawer-btn" id="reloadBtn">🔄 Reload due cards</button>
     <button class="drawer-btn" id="movieBtn2">🎬 Movie mode</button>
     <button class="drawer-btn" id="serverBtn">🔗 Server link</button>
+    <button class="drawer-btn" id="revBtn">🔁 Reverse: say the English · <b id="revState">OFF</b></button>
     <button class="drawer-btn" id="modesBtn">⚡ Modes (Blitz, Challenge…)</button>
   </div>
 </div>
@@ -1742,7 +1778,7 @@
   var curFrontHTML='', curBackHTML='', backShown=false;
   function renderItem(item){
     var hasBack=!!(item.back&&String(item.back).trim());
-    curFrontHTML=renderCardSVG(item,'front');
+    curFrontHTML=REVERSE&&revPrompt(item)?renderCardSVG(Object.assign({},item,{front:revPrompt(item)}),'front'):renderCardSVG(item,'front');
     curBackHTML=hasBack?renderCardSVG(item,'back'):'';
     backShown=false;
     var html='<div class="flipbox" id="flipbox">'+curFrontHTML+'</div>';
@@ -1827,6 +1863,7 @@
       showBackBtn.style.display=''; hideBackBtn.style.display='none';
       voiceResultEl.style.display='none';
       voiceResultEl.innerHTML='';
+      vaReset(); VA.shownAt=Date.now();
       if(blitzMode||hardBlitzMode||ultimateBlitzMode) loadMCQForCurrent(); else mcqWrapEl.style.display='none';
     }catch(e){ cardEl.textContent='Error: '+(e&&e.message?e.message:e); }
   }
@@ -2009,7 +2046,208 @@
     }).catch(function(){ alert('Network error'); }).finally(function(){ updateProgress(); });
   }
   function speakCurrent(){ try{ var it=queue[idx]; if(!it) return; var u=new SpeechSynthesisUtterance(); u.text=[String(it.front||'').trim(),parseBack(it.back).example].filter(Boolean).join('. '); window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(_){} }
-  function toggleVoiceAnswer(){ alert('Voice-answer grading not enabled yet.'); }
+  /* ===== Voice answer =====
+     Tap 🎤 once and speak: it sends by itself when you stop talking (or tap again; holding works too).
+     🎧 Hands-free: the app reads the card, listens, says the verdict, grades and moves on by itself. */
+  var VA={rec:null,stream:null,chunks:[],t0:0,shownAt:0,busy:false,toggle:false,raf:0,an:null,ctx:null,src:null,auto:false,heard:false,quietAt:0,onNoVoice:null};
+  var HF={on:false,errs:0,lock:null,tok:0};
+  var REVERSE=false; try{ REVERSE=localStorage.getItem('otsReverse')==='1'; }catch(e){}
+  function revPrompt(it){ var b=parseBack(it&&it.back); return b.trans||b.meaning||''; }
+  function revApply(){ document.body.classList.toggle('rev-on',REVERSE); vaLabel('Answer'); var s=document.getElementById('revState'); if(s) s.textContent=REVERSE?'ON':'OFF'; }
+  function vaPanel(html){ var p=document.getElementById('vaPanel'); if(!p) return; if(html===null){ p.className='va'; p.innerHTML=''; document.body.classList.remove('va-on'); return; } p.innerHTML=html; p.className='va on'; document.body.classList.add('va-on'); }
+  function vaLabel(t){ var l=voiceBtn&&voiceBtn.querySelector('.label'); if(l) l.textContent=(t==='Answer'&&REVERSE)?'Say in EN':t; }
+  function vaReset(){ vaStopRec(true); vaPanel(null); document.querySelectorAll('.grade-btn.suggest').forEach(function(b){ b.classList.remove('suggest'); }); }
+  function vaMime(){ var c=['audio/mp4','audio/webm;codecs=opus','audio/webm']; for(var i=0;i<c.length;i++){ try{ if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} } return ''; }
+  /* microphone + level meter, opened once and kept (must start inside a tap on iPhone) */
+  function vaMic(){
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC&&(!VA.ctx||VA.ctx.state==='closed')){ try{ VA.ctx=new AC(); }catch(e){} }
+    if(VA.ctx&&VA.ctx.state!=='running'){ try{ VA.ctx.resume().catch(function(){}); }catch(e){} }
+    if(VA.stream&&VA.stream.active) return Promise.resolve(VA.stream);
+    if(!navigator.mediaDevices||!window.MediaRecorder) return Promise.reject({name:'NotSupported'});
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(s){
+      VA.stream=s; VA.an=null;
+      try{ if(VA.ctx){ VA.src=VA.ctx.createMediaStreamSource(s); VA.an=VA.ctx.createAnalyser(); VA.an.fftSize=512; VA.src.connect(VA.an); } }catch(e){ VA.an=null; }
+      return s;
+    });
+  }
+  function vaLevel(){ if(!VA.an) return 0; var b=new Uint8Array(VA.an.fftSize); VA.an.getByteTimeDomainData(b); var s=0; for(var i=0;i<b.length;i++){ var v=(b[i]-128)/128; s+=v*v; } return Math.sqrt(s/b.length); }
+  /* silence detection: learns the room noise for 0.3 s, then ends 1.1 s after you stop talking */
+  function vaWatch(noVoiceMs){
+    var floor=0.004,n=0,t0=Date.now(); VA.heard=false; VA.quietAt=0;
+    var tick=function(){
+      if(!VA.rec) return;
+      var lv=vaLevel(), now=Date.now(), el=now-t0;
+      if(el<300){ floor=Math.max(floor,(floor*n+lv)/(n+1)); n++; }
+      else {
+        var th=Math.max(0.018,floor*3);
+        if(lv>th){ VA.heard=true; VA.quietAt=0; } else if(VA.heard&&!VA.quietAt) VA.quietAt=now;
+        var bars=document.querySelectorAll('.hf-lvl i'); for(var k=0;k<bars.length;k++) bars[k].style.height=Math.max(4,Math.min(22,lv/th*10*(0.6+0.4*Math.sin(now/90+k))))+'px';
+        if(VA.auto){
+          if(VA.heard&&VA.quietAt&&now-VA.quietAt>1100) return vaStopRec(false);
+          if(!VA.heard&&el>noVoiceMs){ var f=VA.onNoVoice; vaStopRec(true); if(f) f(); return; }
+          if(el>15000) return vaStopRec(false);
+        }
+      }
+      VA.raf=requestAnimationFrame(tick);
+    };
+    VA.raf=requestAnimationFrame(tick);
+  }
+  function vaStart(opts){
+    opts=opts||{};
+    if(VA.busy||VA.rec||VA.starting) return;
+    var it=queue[idx]; if(!it||!it.back) return;
+    VA.starting=true; VA.auto=!!opts.auto; VA.onNoVoice=opts.onNoVoice||null;
+    vaMic().then(function(stream){
+      VA.starting=false; if(opts.cancelled&&opts.cancelled()) return;
+      VA.chunks=[]; var mt=vaMime();
+      try{ VA.rec=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream); }catch(e){ VA.rec=new MediaRecorder(stream); }
+      VA.rec.ondataavailable=function(e){ if(e.data&&e.data.size) VA.chunks.push(e.data); };
+      VA.rec.onstop=vaSend;
+      VA.rec.start(); VA.t0=Date.now();
+      if(!HF.on){ voiceBtn.classList.add('rec'); vaLabel(VA.auto?'Listening…':'Release'); }
+      vaWatch(opts.noVoiceMs||7000);
+      if(opts.onStart) opts.onStart();
+    }).catch(function(e){
+      VA.starting=false;
+      if(HF.on) hfStop();
+      vaPanel('<div class="va-msg">🎤 Microphone not available ('+cardEsc((e&&e.name)||'error')+'). Check Settings → Apps → Safari → Microphone. Tap to close.</div>');
+    });
+  }
+  function vaStopRec(cancel){
+    if(VA.raf) cancelAnimationFrame(VA.raf); VA.raf=0;
+    if(voiceBtn){ voiceBtn.classList.remove('rec'); voiceBtn.classList.remove('wait'); vaLabel('Answer'); }
+    if(VA.rec){ var r=VA.rec; VA.rec=null; if(cancel) r.onstop=null; try{ r.stop(); }catch(e){} }
+    VA.toggle=false;
+  }
+  function vaSend(){
+    var it=queue[idx]; if(!it) return;
+    var held=Date.now()-VA.t0, blob=new Blob(VA.chunks,{type:(VA.chunks[0]&&VA.chunks[0].type)||'audio/mp4'});
+    if(held<500||blob.size<1500){ if(HF.on) return hfNoAnswer(it); vaLabel('Speak, then stop'); setTimeout(function(){ if(!VA.rec&&!VA.busy) vaLabel('Answer'); },1600); return; }
+    VA.busy=true; var answeredIn=VA.t0-VA.shownAt;
+    if(HF.on) hfStatus('⏳','Checking…'); else { voiceBtn.classList.add('wait'); vaLabel('Checking…'); }
+    mvB64(blob).then(function(b64){
+      var body='action=voice_answer&mode='+(REVERSE?'reverse':'meaning')+'&front='+encodeURIComponent(it.front||'')+'&back='+encodeURIComponent(it.back||'')
+        +'&audio_mime='+encodeURIComponent(blob.type)+'&audio_b64='+encodeURIComponent(b64);
+      return postWithTimeout(base,body,30000);
+    }).then(function(r){ return r.json(); }).then(function(j){
+      VA.busy=false; voiceBtn.classList.remove('wait'); vaLabel('Answer'); if(queue[idx]!==it) return;
+      if(!j||!j.ok) throw new Error((j&&j.error)||'server error');
+      vaShow(j,answeredIn,it);
+    }).catch(function(e){
+      VA.busy=false; voiceBtn.classList.remove('wait'); vaLabel('Answer');
+      if(HF.on) return hfError(it);
+      vaPanel('<div class="va-msg">Could not check this answer ('+cardEsc(String(e&&e.message||e))+'). Tap to close.</div>');
+    });
+  }
+  function vaShow(j,answeredIn,it){
+    var pct=Math.max(0,Math.min(100,Math.round(Number(j.score)||0))), v=String(j.verdict||'incorrect');
+    var lab={correct:'✅ Correct',close:'🟡 Almost',incorrect:'❌ Not quite'}[v]||'❌ Not quite';
+    var col={correct:'#22c55e',close:'#facc15',incorrect:'#ef4444'}[v]||'#ef4444';
+    var sug=v==='correct'?((answeredIn<6000&&pct>=95)?'easy':'good'):'again';
+    vaPanel('<div class="va-top"><span class="va-v '+v+'">'+lab+'</span><span class="va-gauge"><i style="width:0;background:'+col+'"></i></span><span class="va-pct">'+pct+'%</span></div>'
+      +'<div class="va-why"><b>“'+cardEsc(j.transcript||'…')+'”</b>'+(j.reason?' — '+cardEsc(j.reason):'')+'</div>');
+    setTimeout(function(){ var g=document.querySelector('#vaPanel .va-gauge i'); if(g) g.style.width=pct+'%'; },30);
+    toggleBack(true);
+    var b=document.getElementById(sug+'Btn'); if(b) b.classList.add('suggest');
+    if(HF.on) hfAfter(it,v,pct,sug,j.reason||'');
+  }
+
+  /* ----- 🎧 hands-free ----- */
+  function hfVoice(lang){ try{ var vs=speechSynthesis.getVoices()||[], l=lang.slice(0,2); return vs.filter(function(v){ return v.lang&&v.lang.replace('_','-').indexOf(lang)===0; })[0]||vs.filter(function(v){ return v.lang&&v.lang.indexOf(l)===0; })[0]||null; }catch(e){ return null; } }
+  function hfSay(text,lang){
+    return new Promise(function(res){
+      text=String(text||'').trim(); if(!text||!window.speechSynthesis) return res();
+      var done=false, fin=function(){ if(!done){ done=true; clearTimeout(t); setTimeout(res,150); } };
+      var t=setTimeout(fin,1500+text.length*85);            // iPhone sometimes never fires "end"
+      try{ var u=new SpeechSynthesisUtterance(text); u.lang=lang; var v=hfVoice(lang); if(v) u.voice=v; u.rate=lang.indexOf('en')===0?0.95:1; u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ fin(); }
+    });
+  }
+  function hfStatus(ico,txt,lvl){ var s=document.getElementById('hfStatus'); if(s) s.innerHTML='<span class="hf-ico">'+ico+'</span><span class="hf-txt">'+txt+'</span>'+(lvl?'<span class="hf-lvl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>':''); }
+  function hfAlive(tok){ return HF.on&&HF.tok===tok; }
+  function hfStart(){
+    if(HF.on) return;
+    if(!queue[idx]){ alert('No card to review.'); return; }
+    HF.on=true; HF.errs=0; HF.tok++; var tok=HF.tok;
+    document.body.classList.add('hf-on'); hfStatus('🎧','Starting…');
+    try{ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){}   // unlocks speech inside the tap
+    try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ HF.lock=l; }).catch(function(){}); }catch(e){}
+    vaMic().then(function(){ if(hfAlive(tok)) hfCard(tok); }).catch(function(e){ hfStop(); vaPanel('<div class="va-msg">🎤 Microphone not available ('+cardEsc((e&&e.name)||'error')+'). Tap to close.</div>'); });
+  }
+  function hfStop(){
+    HF.on=false; HF.tok++;
+    try{ speechSynthesis.cancel(); }catch(e){}
+    vaStopRec(true);
+    try{ if(HF.lock) HF.lock.release(); }catch(e){} HF.lock=null;
+    document.body.classList.remove('hf-on');
+  }
+  function hfCard(tok){
+    if(!hfAlive(tok)) return;
+    var it=queue[idx];
+    if(!it||!it.back){ hfStatus('🏁','All done'); hfSay('Révisions terminées. Bravo !','fr-FR').then(function(){ if(hfAlive(tok)) hfStop(); }); return; }
+    if(backShown) toggleBack(false);
+    hfStatus('🔊',REVERSE?'Reading the French…':'Reading the card…');
+    var q=REVERSE&&revPrompt(it)?revPrompt(it):it.front;
+    hfSay(q,REVERSE&&revPrompt(it)?'fr-FR':'en-US').then(function(){
+      if(!hfAlive(tok)||queue[idx]!==it) return;
+      VA.shownAt=Date.now();
+      vaStart({auto:true,noVoiceMs:8000,cancelled:function(){ return !hfAlive(tok); },
+        onStart:function(){ hfStatus('🎙',REVERSE?'Say it in English…':'Your answer…',true); },
+        onNoVoice:function(){ if(hfAlive(tok)) hfNoAnswer(it); }});
+    });
+  }
+  function hfAnswerText(it){ return REVERSE?{t:it.front,l:'en-US'}:{t:parseBack(it.back).trans||parseBack(it.back).meaning||'',l:parseBack(it.back).trans?'fr-FR':'en-US'}; }
+  function hfNext(tok,grade_){
+    if(!hfAlive(tok)) return;
+    var before=VA.shownAt, t0=Date.now(), it=queue[idx];
+    grade(grade_);
+    var wait=function(){ if(!hfAlive(tok)) return; if(VA.shownAt!==before||queue[idx]!==it||Date.now()-t0>14000) return setTimeout(function(){ hfCard(tok); },500); setTimeout(wait,150); };
+    wait();
+  }
+  function hfNoAnswer(it){
+    var tok=HF.tok; if(!hfAlive(tok)) return;
+    toggleBack(true); hfStatus('🔊','No answer — here it is');
+    var a=hfAnswerText(it);
+    hfSay('Pas de réponse. La réponse :','fr-FR').then(function(){ return hfAlive(tok)&&hfSay(a.t,a.l); })
+      .then(function(){ return hfAlive(tok)&&hfSay(parseBack(it.back).example,'en-US'); }).then(function(){ setTimeout(function(){ hfNext(tok,'again'); },600); });
+  }
+  function hfAfter(it,v,pct,sug,reason){
+    var tok=HF.tok; HF.errs=0;
+    hfStatus('🔊',{correct:'Correct',close:'Almost',incorrect:'Not quite'}[v]+' · '+pct+'% → '+MODE_NAMES[sug]);
+    var a=hfAnswerText(it), p;
+    var go=function(t,l){ return function(){ return hfAlive(tok)&&hfSay(t,l); }; };
+    if(v==='correct') p=hfSay('Correct !','fr-FR');
+    else if(v==='close') p=hfSay('Presque.','fr-FR').then(go(reason,'fr-FR')).then(go('La réponse :','fr-FR')).then(go(a.t,a.l));       // what was missing
+    else p=hfSay('Raté. La réponse :','fr-FR').then(go(a.t,a.l)).then(go(parseBack(it.back).example,'en-US'));                     // answer + the example sentence
+    p.then(function(){ setTimeout(function(){ hfNext(tok,sug); },v==='correct'?400:900); });
+  }
+  function hfError(it){
+    var tok=HF.tok; HF.errs++;
+    if(HF.errs>=2){ hfSay('Le serveur ne répond pas. Je mets en pause.','fr-FR').then(function(){ if(hfAlive(tok)) hfStop(); }); hfStatus('⚠️','Server not answering — paused'); return; }
+    hfStatus('⚠️','Could not check — again');
+    hfSay('Je n’ai pas pu vérifier. On recommence.','fr-FR').then(function(){ if(hfAlive(tok)) hfCard(tok); });
+  }
+
+  function initVoiceAnswer(){
+    var down=0;
+    voiceBtn.addEventListener('pointerdown',function(e){ e.preventDefault(); if(HF.on) return;
+      if(VA.rec){ if(VA.auto) vaStopRec(false); return; }                  // second tap sends now
+      if(VA.starting||VA.busy) return; try{ voiceBtn.setPointerCapture(e.pointerId); }catch(_){}
+      down=Date.now(); vaStart({auto:true}); });
+    var up=function(){ if(!down) return; var d=Date.now()-down; down=0;
+      if(d>=600&&VA.rec){ vaStopRec(false); }                              // held down: release sends
+    };
+    voiceBtn.addEventListener('pointerup',up); voiceBtn.addEventListener('pointercancel',up);
+    voiceBtn.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+    document.getElementById('vaPanel').addEventListener('click',function(){ if(!HF.on) vaPanel(null); });
+    document.getElementById('hfBtn').addEventListener('click',function(){ if(HF.on) hfStop(); else hfStart(); });
+    document.getElementById('hfPause').addEventListener('click',function(){ hfStop(); });
+    var rb=document.getElementById('revBtn'); if(rb) rb.onclick=function(){ REVERSE=!REVERSE; try{ localStorage.setItem('otsReverse',REVERSE?'1':'0'); }catch(e){} revApply(); closeAllDrawers(); show(); };
+    revApply();
+    ['againBtn','goodBtn','easyBtn'].forEach(function(id){ var b=document.getElementById(id); if(b) b.addEventListener('click',function(){ document.querySelectorAll('.grade-btn.suggest').forEach(function(x){ x.classList.remove('suggest'); }); },true); });
+    document.addEventListener('visibilitychange',function(){ if(document.hidden&&HF.on) hfStop(); });
+  }
+  function toggleVoiceAnswer(){}
 
   /* ===== Filters ===== */
   function populateFilters(){
@@ -2210,7 +2448,7 @@
     showBackBtn.addEventListener('click',function(){ toggleBack(true); });
     hideBackBtn.addEventListener('click',function(){ toggleBack(false); });
     speakBtn.addEventListener('click',speakCurrent);
-    voiceBtn.addEventListener('click',toggleVoiceAnswer);
+    initVoiceAnswer();
 
     document.getElementById('cardMenuBtn').addEventListener('click',function(e){ e.stopPropagation(); cardMenu.classList.toggle('open'); });
     cardMenu.addEventListener('click',function(e){
