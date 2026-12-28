@@ -2050,7 +2050,8 @@
      Tap 🎤 once and speak: it sends by itself when you stop talking (or tap again; holding works too).
      🎧 Hands-free: the app reads the card, listens, says the verdict, grades and moves on by itself. */
   var VA={rec:null,stream:null,chunks:[],t0:0,shownAt:0,busy:false,toggle:false,raf:0,an:null,ctx:null,src:null,auto:false,heard:false,quietAt:0,onNoVoice:null};
-  var HF={on:false,errs:0,lock:null,tok:0};
+  var HF={on:false,errs:0,lock:null,tok:0,src:null,tts:{}};
+  try{ VA.lang=localStorage.getItem('otsLang')||'fr'; }catch(e){ VA.lang='fr'; }
   var REVERSE=false; try{ REVERSE=localStorage.getItem('otsReverse')==='1'; }catch(e){}
   function revPrompt(it){ var b=parseBack(it&&it.back); return b.trans||b.meaning||''; }
   function revApply(){ document.body.classList.toggle('rev-on',REVERSE); vaLabel('Answer'); var s=document.getElementById('revState'); if(s) s.textContent=REVERSE?'ON':'OFF'; }
@@ -2128,8 +2129,8 @@
     if(HF.on) hfStatus('⏳','Checking…'); else { voiceBtn.classList.add('wait'); vaLabel('Checking…'); }
     mvB64(blob).then(function(b64){
       var body='action=voice_answer&mode='+(REVERSE?'reverse':'meaning')+'&front='+encodeURIComponent(it.front||'')+'&back='+encodeURIComponent(it.back||'')
-        +'&audio_mime='+encodeURIComponent(blob.type)+'&audio_b64='+encodeURIComponent(b64);
-      return postWithTimeout(base,body,30000);
+        +'&audio_mime='+encodeURIComponent(blob.type)+'&audio_b64='+encodeURIComponent(b64)+'&lang='+VA.lang+(HF.on?'&speak=1':'');
+      return postWithTimeout(base,body,40000);
     }).then(function(r){ return r.json(); }).then(function(j){
       VA.busy=false; voiceBtn.classList.remove('wait'); vaLabel('Answer'); if(queue[idx]!==it) return;
       if(!j||!j.ok) throw new Error((j&&j.error)||'server error');
@@ -2141,6 +2142,7 @@
     });
   }
   function vaShow(j,answeredIn,it){
+    if(j.lang==='en'||j.lang==='fr'){ VA.lang=j.lang; try{ localStorage.setItem('otsLang',j.lang); }catch(e){} }
     var pct=Math.max(0,Math.min(100,Math.round(Number(j.score)||0))), v=String(j.verdict||'incorrect');
     var lab={correct:'✅ Correct',close:'🟡 Almost',incorrect:'❌ Not quite'}[v]||'❌ Not quite';
     var col={correct:'#22c55e',close:'#facc15',incorrect:'#ef4444'}[v]||'#ef4444';
@@ -2150,7 +2152,7 @@
     setTimeout(function(){ var g=document.querySelector('#vaPanel .va-gauge i'); if(g) g.style.width=pct+'%'; },30);
     toggleBack(true);
     var b=document.getElementById(sug+'Btn'); if(b) b.classList.add('suggest');
-    if(HF.on) hfAfter(it,v,pct,sug,j.reason||'');
+    if(HF.on) hfAfter(it,v,pct,sug,j.reason||'',j.say_b64||'');
   }
 
   /* ----- 🎧 hands-free ----- */
@@ -2163,6 +2165,25 @@
       try{ var u=new SpeechSynthesisUtterance(text); u.lang=lang; var v=hfVoice(lang); if(v) u.voice=v; u.rate=lang.indexOf('en')===0?0.95:1; u.onend=fin; u.onerror=fin; speechSynthesis.speak(u); }catch(e){ fin(); }
     });
   }
+  /* natural voice: mp3 from the server (OpenAI), played through the microphone's audio engine; robot voice only as a fallback */
+  function hfTTS(body){ var k=body; if(!HF.tts[k]) HF.tts[k]=postWithTimeout(base,'action=tts&'+body,20000).then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.ok||!j.b64) throw 0; return j.b64; }).catch(function(e){ delete HF.tts[k]; throw e; }); return HF.tts[k]; }
+  function hfTTSText(t){ return hfTTS('text='+encodeURIComponent(String(t||'').trim())); }
+  function hfPlay(b64){
+    return new Promise(function(res,rej){
+      try{
+        var ctx=VA.ctx; if(!ctx||!b64) return rej();
+        if(ctx.state!=='running'){ try{ ctx.resume(); }catch(e){} }
+        var bin=atob(b64), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+        var done=false, fin=function(){ if(!done){ done=true; HF.src=null; setTimeout(res,120); } };
+        ctx.decodeAudioData(u.buffer,function(buf){
+          var s=ctx.createBufferSource(); s.buffer=buf; s.connect(ctx.destination); s.onended=fin; HF.src=s; s.start(0);
+          setTimeout(fin,buf.duration*1000+1500);
+        },function(){ rej(); });
+      }catch(e){ rej(); }
+    });
+  }
+  function hfSpeak(text,lang){ return hfTTSText(text).then(hfPlay).catch(function(){ return hfSay(text,lang); }); }
+  function hfL(en,fr){ return VA.lang==='en'?en:fr; }
   function hfStatus(ico,txt,lvl){ var s=document.getElementById('hfStatus'); if(s) s.innerHTML='<span class="hf-ico">'+ico+'</span><span class="hf-txt">'+txt+'</span>'+(lvl?'<span class="hf-lvl"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>':''); }
   function hfAlive(tok){ return HF.on&&HF.tok===tok; }
   function hfStart(){
@@ -2177,6 +2198,7 @@
   function hfStop(){
     HF.on=false; HF.tok++;
     try{ speechSynthesis.cancel(); }catch(e){}
+    try{ if(HF.src) HF.src.stop(); }catch(e){} HF.src=null;
     vaStopRec(true);
     try{ if(HF.lock) HF.lock.release(); }catch(e){} HF.lock=null;
     document.body.classList.remove('hf-on');
@@ -2184,11 +2206,12 @@
   function hfCard(tok){
     if(!hfAlive(tok)) return;
     var it=queue[idx];
-    if(!it||!it.back){ hfStatus('🏁','All done'); hfSay('Révisions terminées. Bravo !','fr-FR').then(function(){ if(hfAlive(tok)) hfStop(); }); return; }
+    if(!it||!it.back){ hfStatus('🏁','All done'); hfSpeak(hfL('All reviews done. Well done!','Révisions terminées. Bravo !'),hfL('en-US','fr-FR')).then(function(){ if(hfAlive(tok)) hfStop(); }); return; }
     if(backShown) toggleBack(false);
     hfStatus('🔊',REVERSE?'Reading the French…':'Reading the card…');
     var q=REVERSE&&revPrompt(it)?revPrompt(it):it.front;
-    hfSay(q,REVERSE&&revPrompt(it)?'fr-FR':'en-US').then(function(){
+    var nx=queue[idx+1]; if(nx){ hfTTSText(REVERSE&&revPrompt(nx)?revPrompt(nx):nx.front).catch(function(){}); }      // next card ready in advance
+    hfSpeak(q,REVERSE&&revPrompt(it)?'fr-FR':'en-US').then(function(){
       if(!hfAlive(tok)||queue[idx]!==it) return;
       VA.shownAt=Date.now();
       vaStart({auto:true,noVoiceMs:8000,cancelled:function(){ return !hfAlive(tok); },
@@ -2196,7 +2219,7 @@
         onNoVoice:function(){ if(hfAlive(tok)) hfNoAnswer(it); }});
     });
   }
-  function hfAnswerText(it){ return REVERSE?{t:it.front,l:'en-US'}:{t:parseBack(it.back).trans||parseBack(it.back).meaning||'',l:parseBack(it.back).trans?'fr-FR':'en-US'}; }
+  function hfAnswerText(it){ var b=parseBack(it.back); if(REVERSE) return {t:it.front,l:'en-US'}; if(VA.lang==='en'&&b.meaning) return {t:b.meaning,l:'en-US'}; return {t:b.trans||b.meaning||'',l:b.trans?'fr-FR':'en-US'}; }
   function hfNext(tok,grade_){
     if(!hfAlive(tok)) return;
     var before=VA.shownAt, t0=Date.now(), it=queue[idx];
@@ -2207,25 +2230,32 @@
   function hfNoAnswer(it){
     var tok=HF.tok; if(!hfAlive(tok)) return;
     toggleBack(true); hfStatus('🔊','No answer — here it is');
-    var a=hfAnswerText(it);
-    hfSay('Pas de réponse. La réponse :','fr-FR').then(function(){ return hfAlive(tok)&&hfSay(a.t,a.l); })
-      .then(function(){ return hfAlive(tok)&&hfSay(parseBack(it.back).example,'en-US'); }).then(function(){ setTimeout(function(){ hfNext(tok,'again'); },600); });
+    var a=hfAnswerText(it), next=function(){ setTimeout(function(){ hfNext(tok,'again'); },600); };
+    var ex=parseBack(it.back).example;    // the text is built here: never send a card front with this request (an older server would add it as a card)
+    hfTTSText(hfL('No answer. The answer: ','Pas de réponse. La réponse : ')+a.t+'.'+(ex?hfL(' For example: ',' Par exemple : ')+ex:''))
+      .then(function(b){ return hfAlive(tok)&&hfPlay(b); })
+      .catch(function(){ return hfSay(hfL('No answer. The answer:','Pas de réponse. La réponse :'),hfL('en-US','fr-FR')).then(function(){ return hfAlive(tok)&&hfSay(a.t,a.l); })
+        .then(function(){ return hfAlive(tok)&&hfSay(parseBack(it.back).example,'en-US'); }); })
+      .then(next);
   }
-  function hfAfter(it,v,pct,sug,reason){
+  function hfAfter(it,v,pct,sug,reason,say){
     var tok=HF.tok; HF.errs=0;
     hfStatus('🔊',{correct:'Correct',close:'Almost',incorrect:'Not quite'}[v]+' · '+pct+'% → '+MODE_NAMES[sug]);
     var a=hfAnswerText(it), p;
-    var go=function(t,l){ return function(){ return hfAlive(tok)&&hfSay(t,l); }; };
-    if(v==='correct') p=hfSay('Correct !','fr-FR');
-    else if(v==='close') p=hfSay('Presque.','fr-FR').then(go(reason,'fr-FR')).then(go('La réponse :','fr-FR')).then(go(a.t,a.l));       // what was missing
-    else p=hfSay('Raté. La réponse :','fr-FR').then(go(a.t,a.l)).then(go(parseBack(it.back).example,'en-US'));                     // answer + the example sentence
+    var go=function(t,l){ return function(){ return hfAlive(tok)&&hfSay(t,l); }; }, L=hfL('en-US','fr-FR');
+    var robot=function(){
+      if(v==='correct') return hfSay(hfL('Correct!','Correct !'),L);
+      if(v==='close') return hfSay(hfL('Almost.','Presque.'),L).then(go(reason,L)).then(go(hfL('The answer:','La réponse :'),L)).then(go(a.t,a.l));   // what was missing
+      return hfSay(hfL('Not quite. The answer:','Raté. La réponse :'),L).then(go(a.t,a.l)).then(go(parseBack(it.back).example,'en-US'));                // answer + the example sentence
+    };
+    p=say?hfPlay(say).catch(robot):robot();
     p.then(function(){ setTimeout(function(){ hfNext(tok,sug); },v==='correct'?400:900); });
   }
   function hfError(it){
     var tok=HF.tok; HF.errs++;
-    if(HF.errs>=2){ hfSay('Le serveur ne répond pas. Je mets en pause.','fr-FR').then(function(){ if(hfAlive(tok)) hfStop(); }); hfStatus('⚠️','Server not answering — paused'); return; }
+    if(HF.errs>=2){ hfSay(hfL('The server is not answering. Pausing.','Le serveur ne répond pas. Je mets en pause.'),hfL('en-US','fr-FR')).then(function(){ if(hfAlive(tok)) hfStop(); }); hfStatus('⚠️','Server not answering — paused'); return; }
     hfStatus('⚠️','Could not check — again');
-    hfSay('Je n’ai pas pu vérifier. On recommence.','fr-FR').then(function(){ if(hfAlive(tok)) hfCard(tok); });
+    hfSay(hfL('I could not check that. Let’s try again.','Je n’ai pas pu vérifier. On recommence.'),hfL('en-US','fr-FR')).then(function(){ if(hfAlive(tok)) hfCard(tok); });
   }
 
   function initVoiceAnswer(){
