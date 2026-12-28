@@ -378,6 +378,21 @@
   .coll-grid .mini[data-done]{background:none}
   .coll-grid .mini svg{display:block;width:100%;height:auto}
   .coll-empty{text-align:center;color:var(--muted);padding:40px 20px}
+  .coll-grid .mini{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .coll-grid .mini .del{display:none;position:absolute;top:-6px;left:-6px;width:28px;height:28px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:2}
+  .coll-grid .mini .del::after{content:'';position:absolute;left:6px;right:6px;top:11px;height:3px;border-radius:2px;background:#fff}
+  .coll.edit .mini .del{display:block}
+  .coll.edit .mini{animation:jig .28s ease-in-out infinite alternate}
+  .coll.edit .mini:nth-child(2n){animation-delay:-.14s;animation-duration:.31s}
+  .coll.edit .mini:nth-child(3n){animation-duration:.25s}
+  @keyframes jig{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+  .coll-grid .mini.gone{animation:none!important;transform:scale(.2);opacity:0;transition:transform .22s ease-in,opacity .22s ease-in}
+  .coll-done{display:none;position:fixed;top:calc(10px + var(--safe-t));right:14px;z-index:3;padding:9px 18px;border:none;border-radius:999px;background:#f8fafc;color:#0f172a;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .coll.edit .coll-done{display:block}
+  .undo{position:fixed;left:14px;right:14px;bottom:calc(84px + var(--safe-b));z-index:90;display:none;align-items:center;gap:10px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:12px 14px;color:#e2e8f0;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  .undo.on{display:flex;animation:vaIn .2s ease}
+  .undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .undo button{border:none;background:none;color:#fbbf24;font-weight:900;font-size:15px;padding:4px 6px}
   .cf-lab{font-size:11px;font-weight:800;color:#64748b;letter-spacing:1px;margin:12px 0 6px}
   .cf-chips{display:flex;gap:6px;flex-wrap:wrap}
   .cf-go{margin-top:16px;width:100%;background:#22c55e;color:#04210f;border:0;font-weight:900;font-size:17px;padding:13px;border-radius:14px}
@@ -585,6 +600,7 @@
 </div>
 
 <div class="coll" id="coll">
+  <button class="coll-done" id="collDone">Done</button>
   <div class="coll-top"><div class="coll-title">COLLECTION</div><div class="coll-count" id="collCount"></div></div>
   <div class="coll-tiers"><div class="coll-bar" id="collBar"></div><div class="coll-legend" id="collLegend"></div></div>
   <div class="coll-controls">
@@ -795,7 +811,66 @@
     }).catch(function(e){ document.getElementById('collGrid').innerHTML='<div class="coll-empty" style="grid-column:1/-1">Could not load ('+(e&&e.message?e.message:e)+'). Tap Collection again.</div>'; })
       .finally(function(){ COLL.loading=false; });
   }
-  function collClose(){ document.getElementById('coll').classList.remove('open'); if(cvIsOpen()) cvClose(); }
+  function collClose(){ collEdit(false); document.getElementById('coll').classList.remove('open'); if(cvIsOpen()) cvClose(); }
+
+  /* ----- delete mode: hold a card ~0.5 s, everything jiggles, tap ⊖. Undo for 5 s before the Sheet is touched ----- */
+  var DEL={pend:[]};
+  function collEditing(){ return document.getElementById('coll').classList.contains('edit'); }
+  function collEdit(on){ document.getElementById('coll').classList.toggle('edit',!!on); }
+  function collLongPress(){
+    var g=document.getElementById('collGrid'), t=null, x0=0, y0=0;
+    var cancel=function(){ if(t){ clearTimeout(t); t=null; } };
+    g.addEventListener('pointerdown',function(e){ if(collEditing()) return; var m=e.target.closest('.mini'); if(!m) return;
+      x0=e.clientX; y0=e.clientY; cancel();
+      t=setTimeout(function(){ t=null; COLL.noClick=true; collEdit(true); try{ if(navigator.vibrate) navigator.vibrate(12); }catch(_){} setTimeout(function(){ COLL.noClick=false; },700); },480); });
+    g.addEventListener('pointermove',function(e){ if(t&&(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10)) cancel(); });   // finger moving = scrolling
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ g.addEventListener(ev,cancel); });
+    document.getElementById('coll').addEventListener('scroll',cancel,{passive:true});
+    g.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+    document.getElementById('collDone').addEventListener('click',function(){ collEdit(false); });
+  }
+  function collDelete(i,el){
+    var it=COLL.list[i]; if(!it) return;
+    el.classList.add('gone');
+    setTimeout(function(){
+      var k=COLL.data.indexOf(it); if(k<0) return;
+      COLL.data.splice(k,1);
+      var p={it:it,k:k,timer:setTimeout(function(){ delCommit(p); },5000)};
+      DEL.pend.push(p); delToast();
+      var sc=document.getElementById('coll').scrollTop; collRender(); document.getElementById('coll').scrollTop=sc;
+    },220);
+  }
+  function delToast(){
+    var u=document.getElementById('undoBar');
+    if(!u){ u=document.createElement('div'); u.id='undoBar'; u.className='undo'; u.innerHTML='<span id="undoTxt"></span><button id="undoBtn">Undo</button>'; document.body.appendChild(u);
+      document.getElementById('undoBtn').onclick=delUndo; }
+    var p=DEL.pend[DEL.pend.length-1];
+    if(!p){ u.classList.remove('on'); return; }
+    document.getElementById('undoTxt').textContent='🗑️ Deleted “'+(p.it.front||'')+'”';
+    u.classList.add('on');
+  }
+  function delUndo(){
+    var p=DEL.pend.pop(); if(!p) return; clearTimeout(p.timer);
+    COLL.data.splice(Math.min(p.k,COLL.data.length),0,p.it);
+    var sc=document.getElementById('coll').scrollTop; collRender(); document.getElementById('coll').scrollTop=sc;
+    delToast();
+  }
+  function delCommit(p){
+    var j=DEL.pend.indexOf(p); if(j<0) return; DEL.pend.splice(j,1); clearTimeout(p.timer); delToast();
+    var f=String(p.it.front||'');
+    postWithTimeout(base,'action=delete&front='+encodeURIComponent(f),15000).then(function(r){ return r.json(); }).then(function(r){
+      if(!r||!r.ok) throw new Error((r&&r.error)||'server error');
+      [queue,queueAll].forEach(function(a){ for(var n=a.length-1;n>=0;n--) if(String(a[n].front||'')===f) a.splice(n,1); });
+      waiting=waiting.filter(function(w){ return String(w.item.front||'')!==f; });
+      if(idx>=queue.length) idx=Math.max(0,queue.length-1);
+      if(!collIsOpen()) show();
+      updateProgress();
+    }).catch(function(e){
+      COLL.data.splice(Math.min(p.k,COLL.data.length),0,p.it); if(collIsOpen()) collRender();
+      alert('Could not delete “'+f+'” ('+(e&&e.message?e.message:e)+'). It is back in your collection.');
+    });
+  }
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) DEL.pend.slice().forEach(delCommit); });   // app closed: don't lose pending deletes
 
   function collIsOpen(){ return document.getElementById('coll').classList.contains('open'); }
   function collNFilters(){ var n=0; ['tier','type','dom','learn'].forEach(function(k){ n+=Object.keys(COLL.f[k]).length; }); return n; }
@@ -843,8 +918,8 @@
     var g=document.getElementById('collGrid');
     if(COLL.observer) COLL.observer.disconnect();
     if(!COLL.list.length){ g.innerHTML='<div class="coll-empty" style="grid-column:1/-1">No card matches these filters.</div>'; return; }
-    g.innerHTML=COLL.list.map(function(_,i){ return '<div class="mini" data-i="'+i+'"></div>'; }).join('');
-    var draw=function(el){ if(el.dataset.done) return; el.dataset.done='1'; var it=COLL.list[+el.dataset.i]; if(it) el.innerHTML=renderCardSVG(it,'front').replace(/ filter="url\(#[^)]*Grain\)"/g,' '); };
+    g.innerHTML=COLL.list.map(function(_,i){ return '<div class="mini" data-i="'+i+'"><span class="del" aria-label="Delete"></span></div>'; }).join('');
+    var draw=function(el){ if(el.dataset.done) return; el.dataset.done='1'; var it=COLL.list[+el.dataset.i]; if(it) el.innerHTML=renderCardSVG(it,'front').replace(/ filter="url\(#[^)]*Grain\)"/g,' ')+'<span class="del" aria-label="Delete"></span>'; };
     if('IntersectionObserver' in window){
       COLL.observer=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ draw(e.target); COLL.observer.unobserve(e.target); } }); },{root:document.getElementById('coll'),rootMargin:'600px 0px'});
       Array.prototype.forEach.call(g.children,function(el){ COLL.observer.observe(el); });
@@ -1361,7 +1436,12 @@
     document.getElementById('cfClear').addEventListener('click',function(){ COLL.f={tier:{},type:{},dom:{},learn:{},pack:{}}; collFilterBody(); });
     document.getElementById('cfGo').addEventListener('click',function(){ closeAllDrawers(); collRender(); document.getElementById('coll').scrollTop=0; });
     document.getElementById('collActive').addEventListener('click',function(e){ var c=e.target.closest('.cchip.on'); if(!c) return; collToggle(c.dataset.g,c.dataset.v); collRender(); });
-    document.getElementById('collGrid').addEventListener('click',function(e){ var m=e.target.closest('.mini'); if(m) collOpenCard(+m.dataset.i); });
+    document.getElementById('collGrid').addEventListener('click',function(e){
+      if(COLL.noClick){ COLL.noClick=false; return; }                         // the long press itself
+      var m=e.target.closest('.mini');
+      if(collEditing()){ if(m&&e.target.closest('.del')) collDelete(+m.dataset.i,m); else if(!m) collEdit(false); return; }
+      if(m) collOpenCard(+m.dataset.i); });
+    collLongPress();
   }
 
   var waiting=[]; // {item, at}
