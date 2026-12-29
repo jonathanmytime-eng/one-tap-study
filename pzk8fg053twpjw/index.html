@@ -2265,7 +2265,15 @@
       vaPanel('<div class="va-msg">Could not check this answer ('+cardEsc(String(e&&e.message||e))+'). Tap to close.</div>');
     });
   }
+  function vaIsSkip(t){ return /^\W*(next|nex|suivant|suivante|skip|passe|pass)(\s+(please|card|s'il te pla[iî]t))?\W*$/i.test(String(t||'').trim()); }
   function vaShow(j,answeredIn,it){
+    j.transcript=String(j.transcript||'').replace(/^[\s\-–—"“”]+/,'');
+    if(HF.on&&vaIsSkip(j.transcript)){                                // said "next" instead of answering
+      var sa=vaAnswer(it); toggleBack(true);
+      vaPanel('<div class="va-top"><span class="va-v incorrect">⏭ Skipped</span></div>'+(sa?'<div class="va-row"><span class="va-k">Answer</span><span class="va-ans">'+cardEsc(sa)+'</span></div>':''));
+      HF.log.push({front:it.front,v:'none',pct:0,said:j.transcript,ans:sa,coach:''});
+      return hfSkipped(it,sa);
+    }
     if(j.lang==='en'||j.lang==='fr'){ VA.lang=j.lang; try{ localStorage.setItem('otsLang',j.lang); }catch(e){} }
     var pct=Math.max(0,Math.min(100,Math.round(Number(j.score)||0))), v=String(j.verdict||'incorrect');
     var lab={correct:'✅ Correct',close:'🟡 Almost',incorrect:'❌ Not quite'}[v]||'❌ Not quite';
@@ -2389,14 +2397,54 @@
     var tok=HF.tok; HF.errs=0;
     hfStatus('🔊',{correct:'Correct',close:'Almost',incorrect:'Not quite'}[v]+' · '+pct+'% → '+MODE_NAMES[sug]);
     var a=hfAnswerText(it), p;
-    var go=function(t,l){ return function(){ return hfAlive(tok)&&hfSay(t,l); }; }, L=hfL('en-US','fr-FR');
+    var go=function(t,l){ return function(){ return hfAlive(tok)&&!HF.skip&&hfSay(t,l); }; }, L=hfL('en-US','fr-FR');
     var robot=function(){
       if(v==='correct') return hfSay(hfL('Correct!','Correct !'),L);
       if(v==='close') return hfSay(hfL('Almost.','Presque.'),L).then(go(reason,L)).then(go(hfL('The answer:','La réponse :'),L)).then(go(a.t,a.l));   // what was missing
       return hfSay(hfL('Not quite. The answer:','Raté. La réponse :'),L).then(go(a.t,a.l)).then(go(parseBack(it.back).example,'en-US'));                // answer + the example sentence
     };
+    if(v==='correct'){ hfSpeak(hfL('Correct!','Correct !'),L).then(function(){ setTimeout(function(){ hfNext(tok,sug); },300); }); return; }   // short: keep going
+    HF.skip=false;
+    var lis=hfListenNext(tok,hfSkipNow);                                 // say "next" to cut the explanation
+    hfStatus('🔊',{close:'Almost',incorrect:'Not quite'}[v]+' · say “next” to skip');
     p=say?hfPlay(say).catch(robot):robot();
-    p.then(function(){ setTimeout(function(){ hfNext(tok,sug); },v==='correct'?400:900); });
+    p.then(function(){ lis.stop(); setTimeout(function(){ hfNext(tok,sug); },HF.skip?0:900); });
+  }
+  function hfSkipNow(){ HF.skip=true; try{ if(HF.src) HF.src.stop(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} }
+  function hfSkipped(it,ans){
+    var tok=HF.tok; hfStatus('⏭','Skipped');
+    hfSpeak(hfL('The answer: ','La réponse : ')+ans+'.',hfL('en-US','fr-FR')).then(function(){ setTimeout(function(){ hfNext(tok,'again'); },400); });
+  }
+  /* while the coach talks: short bursts of speech are sent to check for "next" / "suivant" */
+  function hfListenNext(tok,onNext){
+    var L={on:true,rec:null,chunks:[],send:false,speechAt:0,quietAt:0,recAt:0,raf:0,floor:0.004,n:0,t0:Date.now()}, mt=vaMime();
+    var start=function(){
+      if(!L.on||!VA.stream||!VA.stream.active) return;
+      L.chunks=[]; L.send=false;
+      try{ L.rec=mt?new MediaRecorder(VA.stream,{mimeType:mt}):new MediaRecorder(VA.stream); }catch(e){ L.rec=null; return; }
+      L.rec.ondataavailable=function(e){ if(e.data&&e.data.size) L.chunks.push(e.data); };
+      L.rec.onstop=function(){ var send=L.send, ch=L.chunks; if(send) check(new Blob(ch,{type:(ch[0]&&ch[0].type)||'audio/mp4'})); if(L.on) start(); };
+      L.rec.start(); L.recAt=Date.now();
+    };
+    var check=function(blob){
+      if(blob.size<800) return;
+      mvB64(blob).then(function(b64){ return postWithTimeout(base,'action=voice_cmd&audio_mime='+encodeURIComponent(blob.type)+'&audio_b64='+encodeURIComponent(b64),12000); })
+        .then(function(r){ return r.json(); }).then(function(j){ if(L.on&&hfAlive(tok)&&j&&j.ok&&vaIsSkip(j.text)) onNext(); }).catch(function(){});
+    };
+    var tick=function(){
+      if(!L.on) return;
+      var lv=vaLevel(), now=Date.now();
+      if(now-L.t0<300){ L.floor=Math.max(L.floor,(L.floor*L.n+lv)/(L.n+1)); L.n++; }
+      else if(L.rec){
+        var th=Math.max(0.03,L.floor*3);
+        if(lv>th){ if(!L.speechAt) L.speechAt=now; L.quietAt=0; } else if(L.speechAt&&!L.quietAt) L.quietAt=now;
+        if(L.speechAt&&((L.quietAt&&now-L.quietAt>450)||now-L.speechAt>1800)){ L.speechAt=0; L.quietAt=0; L.send=true; try{ L.rec.stop(); }catch(e){} L.rec=null; }
+        else if(!L.speechAt&&now-L.recAt>2500){ L.send=false; try{ L.rec.stop(); }catch(e){} L.rec=null; }   // nothing said: drop and keep listening
+      }
+      L.raf=requestAnimationFrame(tick);
+    };
+    start(); L.raf=requestAnimationFrame(tick);
+    return {stop:function(){ L.on=false; cancelAnimationFrame(L.raf); if(L.rec){ L.rec.onstop=null; try{ L.rec.stop(); }catch(e){} } }};
   }
   function hfError(it){
     var tok=HF.tok; HF.errs++;
