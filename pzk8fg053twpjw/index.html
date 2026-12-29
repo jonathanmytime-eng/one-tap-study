@@ -389,6 +389,14 @@
   .coll-grid .mini.gone{animation:none!important;transform:scale(.2);opacity:0;transition:transform .22s ease-in,opacity .22s ease-in}
   .coll-done{display:none;position:fixed;top:calc(10px + var(--safe-t));right:14px;z-index:3;padding:9px 18px;border:none;border-radius:999px;background:#f8fafc;color:#0f172a;font-weight:900;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
   .coll.edit .coll-done{display:block}
+  .xc{display:none;margin:2px 0 12px;background:#2a1d06;border:1px solid #a16207;border-radius:12px;padding:10px 12px;color:#fde68a}
+  .xc.on{display:block;animation:vaIn .2s ease}
+  .xc-t{font-weight:900;font-size:15px}.xc-s{margin-top:6px;color:#fef3c7;font-size:15px}.xc-s b{color:#86efac}.xc-n{margin-top:4px;color:#fcd34d;font-size:13px;line-height:1.35}
+  .xc-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.xc-b button{flex:1;min-width:110px;padding:10px;border-radius:10px;font-weight:800;font-size:14px;border:none}
+  .xc-use{background:#22c55e;color:#04140a}.xc-keep{background:#334155;color:#e2e8f0}
+  .xc-seg{display:flex;gap:6px;margin-top:10px}.xc-seg button{flex:1;padding:9px 4px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#94a3b8;font-weight:800;font-size:13px}
+  .xc-seg button.on{color:#0f172a;border-color:transparent;background:#e2e8f0}.xc-seg button.on.use{background:#22c55e}.xc-seg button.on.delete,.xc-seg button.on.skip{background:#f87171}
+  .xc-back{display:block;width:100%;margin-top:10px;padding:12px;border:none;background:none;color:#94a3b8;font-weight:800;font-size:15px}
   .undo{position:fixed;left:14px;right:14px;bottom:calc(84px + var(--safe-b));z-index:90;display:none;align-items:center;gap:10px;background:#1e293b;border:1px solid #334155;border-radius:14px;padding:12px 14px;color:#e2e8f0;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.5)}
   .undo.on{display:flex;animation:vaIn .2s ease}
   .undo span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -575,6 +583,7 @@
     <button class="drawer-btn" id="reloadBtn">🔄 Reload due cards</button>
     <button class="drawer-btn" id="movieBtn2">🎬 Movie mode</button>
     <button class="drawer-btn" id="serverBtn">🔗 Server link</button>
+    <button class="drawer-btn" id="checkBtn">🔍 Check my cards</button>
     <button class="drawer-btn" id="revBtn">🔁 Reverse: say the English · <b id="revState">OFF</b></button>
     <button class="drawer-btn" id="modesBtn">⚡ Modes (Blitz, Challenge…)</button>
   </div>
@@ -591,6 +600,7 @@
       <label for="backInput">Back (optional)</label>
       <textarea id="backInput" placeholder="Leave empty: the AI writes the translation, meaning and an example ✨"></textarea>
     </div>
+    <div class="xc" id="addCheck"></div>
     <div class="dialog-actions">
       <button class="btn-secondary" id="addCancel">Cancel</button>
       <button class="btn-primary" id="addSave">Save & Reveal</button>
@@ -964,6 +974,7 @@
 
   function mvShow(id){ ['mvStart','mvRec','mvWait','mvRev','mvPack','mvDone'].forEach(function(s){ document.getElementById(s).classList.toggle('on',s===id); }); }
   function mvOpen(){
+    MV.checked=false;
     closeAllDrawers(); if(addModal) addModal.classList.remove('open');
     var m=document.getElementById('mv'); m.classList.add('open'); m.setAttribute('aria-hidden','false');
     document.getElementById('mvPackName').value='';
@@ -1305,6 +1316,19 @@
       var keep=!!(m.transcript&&m.keepLine!==false&&m.words);
       items.push({front:m.front,context:m.transcript||'',line:keep?m.words.slice(m.ln[0],m.ln[1]+1).join(' ').replace(/^[“"]+|[”"]+$/g,''):'',keepLine:keep});
       wavs.push(keep&&m.wav?m.wav:null); });
+    if(!MV.checked){
+      mvShow('mvWait'); document.getElementById('mvWaitT').textContent='Checking '+items.length+' expression'+(items.length>1?'s':'')+'…'; document.getElementById('mvWaitP').textContent='Making sure they exist and can be said';
+      xcCheck(items.map(function(x){ return {front:x.front,context:x.context}; })).then(function(res){
+        var flags=res.filter(function(r){ return r.status!=='ok'; });
+        if(!flags.length){ MV.checked=true; return mvCreate(); }
+        xcSheet(flags,{title:'🔍 Before creating',sub:flags.length+' of '+items.length+' expressions to look at',choices:[['use','Use better'],['keep','Keep mine'],['skip','Skip']],go:'Create cards',back:'‹ Back to review',
+          cancel:function(){ mvShow('mvRev'); mvRevDraw(); },
+          done:function(fl){
+            fl.forEach(function(f){ kept.forEach(function(m){ if(m.front===f.front){ if(f.choice==='use') m.front=f.suggestion; else if(f.choice==='skip') m.keep=false; } }); });
+            MV.checked=true; mvCreate(); }});
+      }).catch(function(){ MV.checked=true; mvCreate(); });   // checker down: don't block
+      return;
+    }
     mvShow('mvWait'); document.getElementById('mvWaitT').textContent='Creating '+items.length+' card'+(items.length>1?'s':'')+'…'; document.getElementById('mvWaitP').textContent='The AI writes the backs and the POWER';
     var pack=(MV.session&&MV.session.pack)||'';
     Promise.all(wavs.map(function(w){ return w?mvB64(w):Promise.resolve(''); })).then(function(b64s){
@@ -2393,6 +2417,7 @@
     voiceBtn.addEventListener('pointerup',up); voiceBtn.addEventListener('pointercancel',up);
     voiceBtn.addEventListener('contextmenu',function(e){ e.preventDefault(); });
     document.getElementById('vaPanel').addEventListener('click',function(){ if(!HF.on) vaPanel(null); });
+    document.getElementById('checkBtn').addEventListener('click',xcScan);
     document.getElementById('hfBtn').addEventListener('click',function(){ if(HF.on) hfStop(); else hfStart(); });
     document.getElementById('hfPause').addEventListener('click',function(){ hfStop(); });
     var rb=document.getElementById('revBtn'); if(rb) rb.onclick=function(){ REVERSE=!REVERSE; try{ localStorage.setItem('otsReverse',REVERSE?'1':'0'); }catch(e){} revApply(); closeAllDrawers(); show(); };
@@ -2428,7 +2453,7 @@
   /* ===== Modals / drawers ===== */
   var addModal,revealModal,drawerBackdrop,modesDrawer,moreDrawer,cardMenu;
   function openAdd(){ addModal.classList.add('open'); document.getElementById('frontInput').focus(); }
-  function closeAdd(){ addModal.classList.remove('open'); }
+  function closeAdd(){ addModal.classList.remove('open'); document.getElementById('addCheck').classList.remove('on'); }
   function closeReveal(){ revealModal.classList.remove('open'); }
   function setTab(name){ document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('active',x.getAttribute('data-tab')===name); }); }
   function openDrawer(d){ closeAllDrawers(); d.classList.add('open'); drawerBackdrop.classList.add('open'); }
@@ -2441,11 +2466,21 @@
     document.querySelector('#revealModal .reveal-hint').style.display=(item.back?'':'none');
     revealModal.classList.add('open');
   }
-  function saveNewCard(){
+  function saveNewCard(checked){
     var f=String(document.getElementById('frontInput').value||'').trim();
     var b=String(document.getElementById('backInput').value||'').trim();
     if(!f){ alert('Please enter a front.'); return; }
     var btn=document.getElementById('addSave');
+    if(checked!==true){                                       // first: does it exist / can it be said?
+      document.getElementById('addCheck').classList.remove('on');
+      btn.disabled=true; btn.textContent='🔍 Checking…';
+      xcCheck([{front:f}]).then(function(res){
+        var r=res[0]; btn.disabled=false; btn.textContent='Save & Reveal';
+        if(!r||r.status==='ok') return saveNewCard(true);
+        xcAddBox(r,function(s){ document.getElementById('frontInput').value=s; saveNewCard(true); },function(){ saveNewCard(true); });
+      }).catch(function(){ btn.disabled=false; btn.textContent='Save & Reveal'; saveNewCard(true); });   // checker down: don't block
+      return;
+    }
     btn.disabled=true; btn.textContent=b?'Saving…':'✨ AI is writing the back…';
     var body=(b?'':'action=add_with_back&')+'front='+encodeURIComponent(f)+(b?('&back='+encodeURIComponent(b)):'')+'&pretty=0';
     postWithTimeout(base,body,60000).then(r=>r.json()).then(function(j){
@@ -2462,6 +2497,89 @@
       } else alert('Failed to save.');
     }).catch(function(e){ console.error(e); alert('Network error. The card may still have been saved — check before adding it again.'); })
       .finally(function(){ btn.disabled=false; btn.textContent='Save & Reveal'; });
+  }
+
+  /* ===== Expression check: before a card is made, does it exist / can it really be said? (sentences are fine) ===== */
+  var XC_UI={fix:['⚠️','Probably a mistake'],unnatural:['⚠️','Not how people say it'],not_real:['❓','This doesn’t seem to exist']};
+  function xcCheck(items){
+    return postWithTimeout(base,'action=check_exprs&items='+encodeURIComponent(JSON.stringify(items)),90000).then(function(r){ return r.json(); })
+      .then(function(j){ if(!j||!j.ok||!j.results) throw new Error((j&&j.error)||'check failed'); return j.results; });
+  }
+  function xcOkSet(){ try{ return JSON.parse(localStorage.getItem('otsCheckedOk')||'{}'); }catch(e){ return {}; } }
+  function xcRemember(fronts){ var s=xcOkSet(); fronts.forEach(function(f){ s[String(f).toLowerCase()]=1; }); try{ localStorage.setItem('otsCheckedOk',JSON.stringify(s)); }catch(e){} }
+  /* Add tab: one card */
+  function xcAddBox(r,onUse,onKeep){
+    var el=document.getElementById('addCheck'), u=XC_UI[r.status]||XC_UI.fix;
+    el.innerHTML='<div class="xc-t">'+u[0]+' '+u[1]+'</div>'
+      +(r.suggestion?'<div class="xc-s">Did you mean: <b>'+cardEsc(r.suggestion)+'</b></div>':'')
+      +(r.note?'<div class="xc-n">'+cardEsc(r.note)+'</div>':'')
+      +'<div class="xc-b">'+(r.suggestion?'<button class="xc-use" id="xcUse">Use “'+cardEsc(r.suggestion)+'”</button><button class="xc-keep" id="xcKeep">Keep mine</button>'
+                                         :'<button class="xc-keep" id="xcEdit">Edit</button><button class="xc-keep" id="xcKeep">Keep anyway</button>')+'</div>';
+    el.classList.add('on');
+    if(r.suggestion) document.getElementById('xcUse').onclick=function(){ el.classList.remove('on'); onUse(r.suggestion); };
+    document.getElementById('xcKeep').onclick=function(){ el.classList.remove('on'); onKeep(); };
+    var ed=document.getElementById('xcEdit'); if(ed) ed.onclick=function(){ el.classList.remove('on'); document.getElementById('frontInput').focus(); };
+  }
+  /* list of flagged items (movie mode before creating, or the whole-collection check) */
+  function xcSheet(flags,opt){
+    var el=document.getElementById('xcSheet'); if(!el){ el=document.createElement('div'); el.id='xcSheet'; el.className='rc'; document.body.appendChild(el); }
+    var choices=opt.choices; // [[key,label],...]
+    flags.forEach(function(f){ f.choice=f.suggestion?'use':'keep'; });
+    var draw=function(){
+      el.innerHTML='<h2>'+opt.title+'</h2><div class="rc-sub">'+opt.sub+'</div>'
+        +flags.map(function(f,k){ var u=XC_UI[f.status]||XC_UI.fix;
+          return '<div class="rc-item xc-item'+(f.status==='not_real'?'':' close')+'"><div class="rc-front">'+cardEsc(f.front)+'<em>'+u[0]+' '+u[1]+'</em></div>'
+            +(f.suggestion?'<div class="va-row"><span class="va-k">Better</span><span class="va-ans">'+cardEsc(f.suggestion)+'</span></div>':'')
+            +(f.note?'<div class="va-row"><span class="va-k">Why</span><span class="va-coach">'+cardEsc(f.note)+'</span></div>':'')
+            +'<div class="xc-seg">'+choices.filter(function(c){ return c[0]!=='use'||f.suggestion; }).map(function(c){ return '<button data-k="'+k+'" data-c="'+c[0]+'" class="'+(f.choice===c[0]?'on '+c[0]:'')+'">'+c[1]+'</button>'; }).join('')+'</div></div>'; }).join('')
+        +'<button class="rc-done" id="xcGo">'+opt.go+'</button><button class="xc-back" id="xcBack">'+opt.back+'</button>';
+      el.querySelectorAll('.xc-seg button').forEach(function(b){ b.onclick=function(){ flags[+b.dataset.k].choice=b.dataset.c; var sc=el.scrollTop; draw(); el.scrollTop=sc; }; });
+      document.getElementById('xcGo').onclick=function(){ el.classList.remove('on'); opt.done(flags); };
+      document.getElementById('xcBack').onclick=function(){ el.classList.remove('on'); if(opt.cancel) opt.cancel(); };
+    };
+    draw(); el.classList.add('on'); el.scrollTop=0;
+  }
+  /* More → 🔍 Check my cards */
+  function xcScan(){
+    closeAllDrawers();
+    var el=document.getElementById('xcSheet'); if(!el){ el=document.createElement('div'); el.id='xcSheet'; el.className='rc'; document.body.appendChild(el); }
+    var wait=function(t){ el.innerHTML='<h2>🔍 Card check</h2><div class="rc-sub" id="xcProg">'+t+'</div><div class="mv-spin" style="margin:30px auto"></div>'; el.classList.add('on'); };
+    wait('Loading your cards…');
+    var getAll=COLL.data?Promise.resolve(COLL.data):fetchWithTimeout(base+'?all=1&limit='+ALL_LIMIT,25000).then(function(r){ return r.json(); }).then(function(j){ if(!j||!j.ok) throw new Error('API error'); return j.all||[]; });
+    getAll.then(function(all){
+      var okSet=xcOkSet(), todo=all.filter(function(it){ return it.front&&!okSet[String(it.front).toLowerCase()]; });
+      if(!todo.length) return xcAllGood(all.length,true);
+      var flags=[], n=0, step=100;
+      var next=function(){
+        if(n>=todo.length){ xcRemember(todo.filter(function(it){ return !flags.some(function(f){ return f.front===it.front; }); }).map(function(it){ return it.front; }));
+          if(!flags.length) return xcAllGood(all.length,false);
+          return xcSheet(flags,{title:'🔍 Card check',sub:flags.length+' of '+todo.length+' cards to look at',choices:[['use','Use better'],['keep','Keep'],['delete','Delete']],go:'Apply',back:'Close',done:xcApply}); }
+        document.getElementById('xcProg').textContent='Checking '+Math.min(todo.length,n+step)+' / '+todo.length+' cards…';
+        xcCheck(todo.slice(n,n+step).map(function(it){ return {front:it.front}; })).then(function(res){ res.forEach(function(r){ if(r.status!=='ok') flags.push(r); }); n+=step; next(); })
+          .catch(function(e){ el.innerHTML='<h2>🔍 Card check</h2><div class="rc-sub">Could not check ('+cardEsc(String(e&&e.message||e))+').</div><button class="rc-done" id="xcX">Close</button>'; document.getElementById('xcX').onclick=function(){ el.classList.remove('on'); }; });
+      };
+      next();
+    }).catch(function(e){ el.classList.remove('on'); alert('Could not load your cards ('+(e&&e.message||e)+')'); });
+  }
+  function xcAllGood(n,before){
+    var el=document.getElementById('xcSheet');
+    el.innerHTML='<h2>🔍 Card check</h2><div class="rc-sub">'+n+' cards</div><div class="rc-h">✅ ALL YOUR CARDS LOOK GOOD'+(before?' (ALREADY CHECKED)':'')+'</div><button class="rc-done" id="xcX">Done</button>';
+    document.getElementById('xcX').onclick=function(){ el.classList.remove('on'); };
+  }
+  function xcApply(flags){
+    var jobs=flags.filter(function(f){ return f.choice!=='keep'; });
+    xcRemember(flags.filter(function(f){ return f.choice==='keep'; }).map(function(f){ return f.front; }));
+    var i=0, fails=0;
+    var next=function(){
+      if(i>=jobs.length){ COLL.data=null; show(); updateProgress(); setStatus(jobs.length?(jobs.length-fails)+' card'+(jobs.length-fails===1?'':'s')+' updated':''); if(fails) alert(fails+' change(s) failed. Try again later.'); return; }
+      var f=jobs[i++], body=f.choice==='use'?'action=edit&front='+encodeURIComponent(f.front)+'&new_front='+encodeURIComponent(f.suggestion):'action=delete&front='+encodeURIComponent(f.front);
+      postWithTimeout(base,body,15000).then(function(r){ return r.json(); }).then(function(j){
+        if(!j||!j.ok) throw 0;
+        if(f.choice==='use'){ updateFrontEverywhere(f.front,f.suggestion); xcRemember([f.suggestion]); }
+        else [queue,queueAll].forEach(function(a){ for(var n=a.length-1;n>=0;n--) if(String(a[n].front||'')===f.front) a.splice(n,1); });
+      }).catch(function(){ fails++; }).then(next);
+    };
+    setStatus('saving…'); next();
   }
 
   /* ===== Blitz ===== */
